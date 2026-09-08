@@ -1,0 +1,253 @@
+/* ── Login Page — FineAnswer Ireland Theme ─────────────────── */
+
+.login-container {
+  width: 100vw;
+  height: 100vh;
+  background: var(--color-bg-light, #F8F9FA);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Full-screen split box */
+.login-box {
+  width: 100%;
+  max-width: none;
+  height: 100vh;
+  background: #fff;
+  display: flex;
+  overflow: hidden;
+  box-shadow: none;
+}
+
+/* ── LEFT — hero image panel ─────────────────────────────── */
+.login-left {
+  flex: 65%;
+  position: relative;
+  background: var(--color-accent-hover, #3f4791);
+}
+
+.login-left .overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    135deg,
+    rgba(0,41,24,0.82) 0%,
+    rgba(0,0,0,0.45) 100%
+  );
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 70px;
+}
+
+.login-left h1 {
+  font-size: 2.6rem;
+  margin-bottom: 20px;
+  color: #fff;
+  max-width: 640px;
+  line-height: 1.2;
+}
+
+.login-left h1 span {
+  color: var(--color-gold, #F5A623);
+}
+
+.login-left p {
+  max-width: 540px;
+  font-size: 1.05rem;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+/* ── RIGHT — form panel ───────────────────────────────────── */
+.login-right {
+  flex: 35%;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-left: 1px solid var(--color-border, #E0E0E0);
+}
+
+/* Card */
+.login-card {
+  width: 100%;
+  max-width: 380px;
+  padding: 44px 36px;
+  text-align: center;
+}
+
+.login-card h2 {
+  color: var(--color-primary, #64c850);
+  font-size: 1.875rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.login-subtext {
+  font-size: 0.9375rem;
+  color: var(--color-text-secondary, #64748b);
+  margin-bottom: 28px;
+  line-height: 1.5;
+}
+
+/* Inputs */
+.input-group {
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+.input-group input {
+  width: 100%;
+  padding: 13px 15px;
+  border-radius: var(--radius-btn, 4px);
+  border: 1px solid var(--color-border, #E0E0E0);
+  background: var(--color-bg-light, #F8F9FA);
+  font-size: 0.9375rem;
+  font-family: var(--font-sans);
+  color: var(--color-text-primary, #1A1A1A);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.input-group input:focus {
+  border-color: var(--color-primary, #64c850);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(0,135,90,0.12);
+}
+
+/* Options row */
+.options {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 12px 0 20px;
+  font-size: 0.85rem;
+}
+
+.options label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: var(--color-text-secondary, #64748b);
+}
+
+.options input[type="checkbox"] {
+  accent-color: var(--color-primary, #64c850);
+  width: 14px;
+  height: 14px;
+}
+
+.options a {
+  color: var(--color-primary, #64c850);
+  text-decoration: none;
+  font-weight: 500;
+}
+.options a:hover { text-decoration: underline; }
+
+/* Login button */
+.login-btn {
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: var(--radius-btn, 4px);
+  background: var(--color-accent-strong, #4c54a2);
+  color: #fff;
+  font-weight: 600;
+  font-size: 1rem;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+.login-btn:hover {
+  background: var(--color-primary-dark, #52a63f);
+  transform: translateY(-1px);
+}
+
+/* Divider */
+.login-divider {
+  margin: 16px 0;
+  color: var(--color-text-muted, #94a3b8);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 0.875rem;
+}
+
+/* Google button */
+.google-btn {
+  width: 100%;
+  padding: 12px;
+  border-radius: var(--radius-btn, 4px);
+  border: 1px solid var(--color-border, #E0E0E0);
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  font-family: var(--font-sans);
+  color: var(--color-text-primary, #1A1A1A);
+  transition: all 0.2s;
+}
+.google-btn:hover {
+  background: var(--color-bg-light, #F8F9FA);
+  border-color: #aaa;
+  transform: translateY(-1px);
+}
+.google-btn .google-icon { width: 20px; height: 20px; font-size: 20px; flex-shrink: 0; }
+
+/* Messages */
+.success-msg, .error-msg {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-btn, 4px);
+  font-size: 0.875rem;
+  text-align: left;
+}
+.success-msg { background: var(--color-primary-light, #eef8ec); color: var(--color-primary-dark, #52a63f); }
+.error-msg   { background: #fee2e2; color: #991b1b; }
+
+/* Signup text */
+.signup-text {
+  margin-top: 18px;
+  font-size: 0.9rem;
+  color: var(--color-text-muted, #94a3b8);
+}
+.signup-link {
+  color: var(--color-primary, #64c850);
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.signup-link:hover { color: var(--color-primary-dark, #52a63f); }
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .login-box { flex-direction: column; height: auto; }
+  .login-left { display: none; }
+  .login-right {
+    width: 100%;
+    padding: 48px 24px;
+    min-height: 100vh;
+    border-left: none;
+  }
+  .login-card { max-width: 100%; }
+}
+@media (max-width: 576px) {
+  .login-right { padding: 36px 16px; }
+  .login-card { padding: 32px 20px; }
+  .login-card h2 { font-size: 1.5rem; }
+}
+@media (max-width: 480px) {
+  .login-card { padding: 28px 16px; }
+  .login-card h2 { font-size: 1.375rem; }
+  .input-group input { padding: 11px 13px; }
+}

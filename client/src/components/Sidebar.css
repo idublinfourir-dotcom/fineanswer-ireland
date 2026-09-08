@@ -1,0 +1,171 @@
+/* ── User Sidebar — FineAnswer Ireland Theme ─────────────── */
+.sidebar {
+  width: 260px;
+  height: 100vh;
+  background: #ffffff;
+  border-right: 1px solid var(--color-border, #E0E0E0);
+  padding: 18px;
+  display: block;
+  overflow: visible;
+}
+
+.sidebar .ps-sidebar-container {
+  background: #ffffff !important;
+  overflow: visible !important;
+}
+
+.sidebar-shell {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Logo */
+.sidebar-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  margin-bottom: 28px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--color-border, #E0E0E0);
+}
+
+.dashboard-logo-link {
+  display: inline-flex;
+  align-items: center;
+}
+
+.dashboard-logo-image {
+  height: 48px;
+  width: auto;
+  object-fit: contain;
+}
+
+.logo-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: var(--color-primary, #64c850);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sidebar-logo h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text-primary, #1A1A1A);
+}
+
+.sidebar-logo span {
+  font-size: 12px;
+  color: var(--color-text-muted, #94a3b8);
+}
+
+/* Navigation */
+.sidebar-nav {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.sidebar-nav a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  color: var(--color-text-secondary, #64748b);
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-decoration: none;
+  margin-bottom: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid transparent;
+}
+
+.sidebar-nav a svg {
+  font-size: 1rem;
+  flex-shrink: 0;
+  width: 18px;
+}
+
+.sidebar-nav a:hover {
+  background-color: var(--color-primary-light, #eef8ec);
+  color: var(--color-primary, #64c850);
+  border-color: transparent;
+}
+
+.sidebar-nav a.active {
+  background-color: var(--color-primary, #64c850);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0, 135, 90, 0.2);
+}
+
+.sidebar-nav a span {
+  margin-left: 0;
+}
+
+/* CTA Card */
+.sidebar-cta {
+  background: var(--color-primary-light, #eef8ec);
+  border-radius: 10px;
+  padding: 16px;
+  text-align: center;
+  margin-bottom: 14px;
+  border: 1px solid rgba(0, 135, 90, 0.1);
+}
+
+.cta-icon { font-size: 22px; margin-bottom: 6px; }
+.cta-title { font-weight: 600; margin: 4px 0; color: var(--color-text-primary); }
+.cta-sub { font-size: 12px; color: var(--color-text-muted); margin-bottom: 10px; }
+
+.sidebar-cta button {
+  width: 100%;
+  padding: 10px;
+  border-radius: 6px;
+  border: none;
+  background: var(--color-primary, #64c850);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+  font-family: var(--font-sans);
+}
+.sidebar-cta button:hover {
+  background: var(--color-primary-dark, #52a63f);
+}
+
+/* Logout */
+.logout-btn {
+  background: transparent;
+  border: 1px solid var(--color-border, #E0E0E0);
+  margin-top: auto;
+  padding: 12px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+  transition: all 0.2s;
+  color: var(--color-text-secondary, #64748b);
+  font-size: 0.9rem;
+  font-weight: 500;
+  width: 100%;
+  font-family: var(--font-sans);
+}
+
+.logout-btn:hover {
+  background: #fee2e2;
+  border-color: #ef4444;
+  color: #dc2626;
+}
+
+.logout-btn svg {
+  font-size: 15px;
+}

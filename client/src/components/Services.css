@@ -1,0 +1,356 @@
+/* ── Services — flip cards + knowledge-base palette ─── */
+.services-section {
+  padding: var(--section-padding, 80px) 0;
+  background: radial-gradient(1200px 420px at 50% 0%, rgba(99, 102, 241, 0.10) 0%, rgba(99, 102, 241, 0) 55%),
+    radial-gradient(900px 360px at 18% 35%, rgba(0, 135, 90, 0.08) 0%, rgba(0, 135, 90, 0) 55%),
+    radial-gradient(900px 360px at 86% 55%, rgba(245, 166, 35, 0.08) 0%, rgba(245, 166, 35, 0) 55%),
+    linear-gradient(180deg, #fbfbfe 0%, #f8fafc 100%);
+}
+@media (max-width: 768px) {
+  .services-section {
+    padding: var(--section-padding-mobile, 48px) 0;
+  }
+}
+
+.services-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.services-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) 1fr;
+  gap: 28px;
+  align-items: start;
+}
+
+@media (max-width: 980px) {
+  .services-layout {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+}
+
+.services-intro {
+  padding-top: 6px;
+}
+
+.services-kicker {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(99, 102, 241, 0.85);
+  margin-bottom: 10px;
+}
+
+.services-heading {
+  margin: 0 0 12px;
+  font-size: clamp(1.55rem, 2.6vw, 2.05rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary, #0f172a);
+  line-height: 1.2;
+}
+
+.services-lede {
+  margin: 0;
+  max-width: 54ch;
+  font-size: 0.98rem;
+  line-height: 1.65;
+  font-weight: 400;
+  color: var(--color-text-secondary, #64748b);
+}
+
+.services-cta {
+  margin-top: 16px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid var(--color-accent-strong, #4c54a2);
+  background: var(--color-accent-strong, #4c54a2);
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.9rem;
+  cursor: pointer;
+  box-shadow: 0 12px 30px rgba(76, 84, 162, 0.24);
+  transition: transform 160ms ease, box-shadow 200ms ease;
+}
+
+.services-cta:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 18px 44px rgba(99, 102, 241, 0.28);
+}
+
+.services-cta:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.22), 0 18px 44px rgba(15, 23, 42, 0.10);
+}
+
+.services-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 26px;
+}
+@media (max-width: 900px) {
+  .services-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+  }
+}
+
+.services-grid-wrap {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+}
+
+.services-icons8-credit {
+  margin: 0;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  color: var(--color-text-secondary, #64748b);
+  text-align: end;
+  padding-right: 2px;
+}
+
+.services-icons8-credit a {
+  color: rgba(99, 102, 241, 0.85);
+  text-decoration: none;
+}
+
+.services-icons8-credit a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 980px) {
+  .services-icons8-credit {
+    text-align: start;
+  }
+}
+
+/* Flip container */
+.service-flip {
+  perspective: 1100px;
+  aspect-ratio: 1 / 1;
+  min-height: 220px;
+  outline: none;
+  cursor: pointer;
+  border-radius: 16px;
+}
+
+.service-flip:focus-visible {
+  box-shadow: 0 0 0 3px rgba(73, 29, 110, 0.35);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .service-flip:hover .service-flip-inner {
+    transform: rotateY(180deg);
+  }
+}
+
+.service-flip.is-flipped .service-flip-inner {
+  transform: rotateY(180deg);
+}
+
+.service-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  transition: transform 0.65s cubic-bezier(0.4, 0, 0.2, 1);
+  transform-style: preserve-3d;
+}
+
+.service-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 22px 18px;
+  border-radius: 16px;
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.07);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background: #fff;
+}
+
+.service-face--front {
+  gap: 10px;
+}
+
+.service-face--back {
+  transform: rotateY(180deg);
+  justify-content: center;
+  gap: 12px;
+  border-color: rgba(73, 29, 110, 0.14);
+  box-shadow: 0 12px 32px rgba(73, 29, 110, 0.08);
+}
+
+.service-flip-hint {
+  margin: 4px 0 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+/* Icons8 3D assets — light pedestal (aligned with Browse by Subject) */
+.service-icon {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: linear-gradient(165deg, #ffffff 0%, #f1f5f9 100%);
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.95) inset, 0 10px 24px rgba(15, 23, 42, 0.08);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.service-icon img {
+  width: 88%;
+  height: 88%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 0.06));
+}
+
+.service-face--front:hover .service-icon,
+.service-flip:focus-visible .service-icon {
+  transform: scale(1.08);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.95) inset, 0 14px 32px rgba(15, 23, 42, 0.1);
+}
+
+.service-label {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #1e293b;
+  line-height: 1.35;
+  max-width: 22ch;
+}
+
+.service-label--back {
+  font-size: 0.95rem;
+  color: #491d6e;
+}
+
+.service-desc {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: #64748b;
+  max-width: 36ch;
+}
+
+/* Mobile 2-col: row height = track width (square), clip 3D overflow, align-items:start avoids stretch bugs */
+@media (max-width: 520px) {
+  .services-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    align-items: start;
+  }
+
+  .services-grid .service-flip {
+    width: 100%;
+    min-height: unset;
+    aspect-ratio: 1 / 1;
+    height: auto;
+    align-self: start;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .service-face {
+    padding: 14px 10px;
+  }
+
+  .service-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+  }
+
+  .service-icon img {
+    width: 86%;
+    height: 86%;
+  }
+
+  .service-label {
+    font-size: 0.82rem;
+    max-width: none;
+  }
+
+  .service-label--back {
+    font-size: 0.78rem;
+  }
+
+  .service-desc {
+    font-size: 0.72rem;
+    max-width: none;
+  }
+
+  .service-flip-hint {
+    font-size: 0.58rem;
+    letter-spacing: 0.03em;
+  }
+}
+
+/* No 3D motion */
+@media (prefers-reduced-motion: reduce) {
+  .service-flip {
+    perspective: none;
+    min-height: 0;
+  }
+
+  .service-flip-inner {
+    min-height: 0;
+    transform: none !important;
+    transition: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .service-face {
+    position: relative;
+    inset: auto;
+    transform: none !important;
+    backface-visibility: visible;
+    border-radius: 16px 16px 0 0;
+    box-shadow: none;
+    border-bottom: none;
+  }
+
+  .service-face--back {
+    border-radius: 0 0 16px 16px;
+    border-top: 1px dashed rgba(226, 232, 240, 0.95);
+    padding-top: 18px;
+  }
+
+  .service-flip-hint {
+    display: none;
+  }
+}
+
+/* Stacked faces need natural height — undo square flip box on small screens */
+@media (max-width: 520px) and (prefers-reduced-motion: reduce) {
+  .services-grid .service-flip {
+    aspect-ratio: unset;
+    overflow: visible;
+    min-height: 0;
+  }
+}

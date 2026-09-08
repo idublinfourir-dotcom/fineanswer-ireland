@@ -1,0 +1,8 @@
+/* App-level layout resets — tokens live in index.css / theme.css */
+html, body, #root {
+  width: 100%;
+  min-height: 100%;
+  overflow-x: hidden;
+  background-color: var(--color-bg-white);
+  color: var(--color-text-primary);
+}

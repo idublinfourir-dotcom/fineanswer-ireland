@@ -1,0 +1,82 @@
+/* ── Partner Logos Section ─────────────────────────────────── */
+.partners-section {
+  padding: var(--section-padding, 80px) 0;
+  background-color: var(--color-bg-light, #F8F9FA);
+  overflow: hidden;
+}
+@media (max-width: 768px) {
+  .partners-section { padding: var(--section-padding-mobile, 48px) 0; }
+}
+
+.partners-caption {
+  text-align: center;
+  margin-bottom: 36px;
+}
+
+.animated-caption {
+  font-size: var(--text-h2, 2.25rem);
+  font-weight: var(--weight-bold, 700);
+  color: var(--color-text-primary, #1A1A1A);
+  opacity: 0;
+  transform: translateY(16px);
+  animation: fadeSlideUp 1s ease-out forwards;
+}
+
+@keyframes fadeSlideUp {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animated-caption::after {
+  content: "";
+  display: block;
+  width: 52px;
+  height: 3px;
+  margin: 12px auto 0;
+  background: linear-gradient(90deg, var(--color-primary, #64c850), var(--color-gold, #F5A623));
+  border-radius: 2px;
+  opacity: 0;
+  animation: fadeSlideUp 1s ease-out 0.4s forwards;
+}
+
+.logos-container {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.partner-logo-row {
+  width: 100%;
+  overflow: hidden;
+  user-select: none;
+}
+
+.partner-marquee { overflow: hidden; user-select: none; }
+.partner-marquee .logo-card { margin-right: 24px; }
+
+.logo-card {
+  background: var(--color-bg-white, #fff);
+  padding: 18px 36px;
+  border-radius: var(--radius-card, 8px);
+  box-shadow: var(--shadow-card, 0 2px 12px rgba(0,0,0,0.08));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 180px;
+  flex-shrink: 0;
+  transition: box-shadow 0.3s ease;
+}
+.logo-card:hover {
+  box-shadow: var(--shadow-card-hover, 0 8px 24px rgba(0,135,90,0.15));
+}
+
+.logo-card img {
+  height: 42px;
+  width: auto;
+  object-fit: contain;
+  opacity: 1;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+.logo-card:hover img {
+  transform: scale(1.06);
+  opacity: 1;
+}

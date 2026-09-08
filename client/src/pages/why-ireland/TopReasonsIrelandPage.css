@@ -1,0 +1,200 @@
+/* Top Reasons to Study in Ireland — theme #009A49, #FF7900 */
+.tr-top {
+  --tr-green: #009a49;
+  --tr-orange: #ff7900;
+  --tr-ink: #0f172a;
+  --tr-muted: #475569;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 24px 24px 72px;
+  font-family: var(--font-sans, "Mulish", system-ui, sans-serif);
+  color: var(--tr-ink);
+}
+
+/* Header replaced by shared bento hero */
+.tr-top .wy-bentoHero {
+  margin-bottom: 16px;
+}
+
+.tr-top__card {
+  margin-bottom: 28px;
+  padding: 22px 20px;
+  background: #fff;
+  border-radius: 16px;
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+}
+
+.tr-top__card:last-of-type {
+  margin-bottom: 0;
+}
+
+.tr-top__card-title {
+  margin: 0 0 14px;
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
+  font-weight: 800;
+  color: var(--tr-ink);
+  letter-spacing: -0.02em;
+  padding-bottom: 8px;
+  border-bottom: 3px solid var(--tr-green);
+  display: inline-block;
+  max-width: 100%;
+}
+
+.tr-top__p {
+  margin: 0 0 12px;
+  font-size: 0.98rem;
+  line-height: 1.65;
+  color: var(--tr-muted);
+}
+
+.tr-top__p:last-child {
+  margin-bottom: 0;
+}
+
+.tr-top__chips-label {
+  margin: 0 0 8px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--tr-ink);
+}
+
+.tr-top__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 0;
+}
+
+.tr-top__chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--tr-ink);
+  background: rgba(0, 154, 73, 0.1);
+  border: 1px solid rgba(0, 154, 73, 0.22);
+}
+
+.tr-top__stat-block {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 20px;
+  margin-bottom: 16px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(0, 154, 73, 0.12) 0%, rgba(255, 121, 0, 0.08) 100%);
+  border: 1px solid rgba(0, 154, 73, 0.2);
+}
+
+.tr-top__stat-num {
+  font-size: clamp(2.5rem, 6vw, 3.25rem);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--tr-green);
+  letter-spacing: -0.03em;
+}
+
+.tr-top__stat-label {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--tr-ink);
+  max-width: 220px;
+  line-height: 1.35;
+}
+
+.tr-top__highlight {
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(255, 121, 0, 0.12);
+  border-left: 4px solid var(--tr-orange);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--tr-ink);
+}
+
+.tr-top__numbered {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tr-top__numbered-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px 18px;
+  align-items: start;
+  padding: 16px 18px;
+  background: rgba(248, 250, 252, 0.9);
+  border-radius: 14px;
+  border: 1px solid rgba(226, 232, 240, 0.95);
+}
+
+.tr-top__numbered-index {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--tr-orange);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.tr-top__numbered-text {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--tr-muted);
+}
+
+.tr-top__cta {
+  margin-top: 40px;
+  padding: 28px 22px;
+  border-radius: 18px;
+  background: linear-gradient(120deg, var(--tr-green) 0%, #007a3d 55%, var(--tr-orange) 160%);
+  color: #fff;
+  text-align: center;
+  box-shadow: 0 16px 40px rgba(0, 154, 73, 0.25);
+}
+
+.tr-top__cta-text {
+  margin: 0 0 18px;
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
+  font-weight: 700;
+  line-height: 1.45;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.tr-top__cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 32px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--tr-green) !important;
+  font-weight: 800;
+  font-size: 0.95rem;
+  text-decoration: none;
+  font-family: inherit;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tr-top__cta-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.15);
+  color: var(--tr-orange) !important;
+}
+
+@media (min-width: 768px) {
+  .tr-top {
+    padding: 32px 24px 88px;
+  }
+}

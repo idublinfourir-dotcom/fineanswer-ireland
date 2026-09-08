@@ -1,0 +1,119 @@
+.ireland-page {
+  font-family: var(--font-sans, "Mulish", sans-serif);
+  color: #222;
+}
+
+/* Fixed inspo navbar clears hero content */
+.ireland-page .ireland-hero-bento {
+  padding-top: 92px;
+}
+
+@media (max-width: 600px) {
+  .ireland-page .ireland-hero-bento {
+    padding-top: 84px;
+  }
+}
+
+.key-points {
+  padding: 80px 20px;
+  text-align: center;
+}
+
+.key-points h2 {
+  color: var(--color-primary);
+  font-size: 2rem;
+  margin-bottom: 30px;
+}
+
+.key-points ul {
+  list-style: none;
+  padding: 0;
+}
+
+.key-points li {
+  font-size: 1.1rem;
+  margin-bottom: 10px;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+/* KEY POINTS */
+.keypoints {
+  padding: 60px 10%;
+  text-align: center;
+  background: #f9f9f9;
+}
+
+.keypoints h2 {
+  font-size: 2rem;
+  margin-bottom: 30px;
+  color: var(--color-primary);
+}
+
+.points-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.point {
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  padding: 15px 25px;
+  min-width: 180px;
+  box-shadow: 0 0 8px rgba(0,0,0,0.1);
+}
+
+.apply-btn {
+  background: var(--color-accent-strong, #4c54a2);
+  color: white;
+  border: none;
+  padding: 12px 25px;
+  font-size: 1rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.apply-btn:hover {
+  background: var(--color-accent-hover, #3f4791);
+}
+
+/* STUDY DETAILS */
+.study-details {
+  padding: 60px 10%;
+  line-height: 1.7;
+}
+
+.study-details h2 {
+  font-size: 2rem;
+  color: var(--color-primary);
+  margin-bottom: 15px;
+}
+
+.study-details h3 {
+  font-size: 1.3rem;
+  color: #222;
+  margin-top: 25px;
+  margin-bottom: 10px;
+}
+
+.study-details ul {
+  padding-left: 20px;
+  list-style: disc;
+}
+
+.study-details li {
+  margin-bottom: 8px;
+}
