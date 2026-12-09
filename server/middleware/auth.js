@@ -2,8 +2,11 @@ const { ObjectId } = require("mongodb");
 const jwt = require("jsonwebtoken");
 const { collections } = require("../config/db");
 
-const JWT_SECRET =
-  process.env.JWT_SECRET || "your-secret-key-change-this-in-production";
+// Refuse to start without a real secret: with a known one anyone can forge a login.
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET || ["your-secret-key-change-this-in-production", "your_jwt_secret"].includes(JWT_SECRET)) {
+  throw new Error("JWT_SECRET must be set to a long random value");
+}
 
 // Wraps async route handlers so rejected promises pass to Express error handler
 const asyncHandler = (fn) => (req, res, next) =>

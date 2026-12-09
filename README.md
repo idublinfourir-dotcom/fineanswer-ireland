@@ -142,7 +142,8 @@ Create `server/.env`:
 
 ```env
 MONGODB_URI=mongodb+srv://<user>:<pass>@<cluster>/FineAnswerIreland
-JWT_SECRET=your_jwt_secret
+# Required: the server refuses to start without it. Generate with: openssl rand -hex 32
+JWT_SECRET=
 FIREBASE_PROJECT_ID=your_firebase_project_id
 FRONTEND_URL=http://localhost:5173
 BACKEND_URL=http://localhost:5000
