@@ -91,8 +91,9 @@ FineAnswer-Ireland/
 - Email/password registration with bcrypt hashing. The account works once the 6-digit code emailed at sign-up is entered with the password (`POST /api/auth/verify-email`). Accounts from before this verify at their next password login. Google sign-in on an unverified account removes its password.
 - Google OAuth via Firebase
 - JWT tokens (30-day expiration) stored on the client. A password reset ends every existing login (`tokenVersion`).
-- Two roles, admin and student, stored per user (`isAdmin`). New accounts are students; an admin changes roles from the Students page (`PUT /api/users/:id/role`). Admins cannot change their own role.
+- Two roles, admin and student, stored per user (`isAdmin`). New accounts are students; an admin changes roles from the Students page (`PUT /api/users/:id/role`). Only accounts with a verified email can be made admin. Admins cannot change their own role.
 - OTP-based password reset via email (Nodemailer)
+- Email codes (reset and verification): 5 guesses per code, one new code a minute, at most 5 codes per account per day.
 
 ---
 

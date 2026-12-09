@@ -30,14 +30,12 @@ const userFromToken = async (token) => {
   return user && (decoded.v || 0) === (user.tokenVersion || 0) ? user : null;
 };
 
-// A user record as it may be sent to a browser: no password, codes or token version.
-const SECRET_FIELDS = [
-  "password", "tokenVersion",
-  "resetOtp", "resetOtpExpiry", "resetOtpAttempts",
-  "verifyOtp", "verifyOtpExpiry", "verifyOtpAttempts",
-];
+// A user record as it may be sent to a browser: no password, token version or
+// anything about email codes (every code field has "Otp" in its name).
 const publicUser = (user) =>
-  Object.fromEntries(Object.entries(user).filter(([k]) => !SECRET_FIELDS.includes(k)));
+  Object.fromEntries(
+    Object.entries(user).filter(([k]) => k !== "password" && k !== "tokenVersion" && !k.includes("Otp")),
+  );
 
 // Wraps async route handlers so rejected promises pass to Express error handler
 const asyncHandler = (fn) => (req, res, next) =>

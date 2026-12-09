@@ -101,7 +101,7 @@ router.post(
     }
     if (isVerified(user)) return res.status(200).json(loginResponse(user, "Login successful"));
 
-    if (!(await checkCode(email, "verify", otp))) {
+    if (!(await checkCode({ _id: user._id }, "verify", otp))) {
       return res.status(400).json({
         success: false,
         message: "That code is wrong or has expired. Try again, or ask for a new code.",
@@ -173,7 +173,7 @@ router.post(
       });
     }
 
-    const user = await checkCode(email, "reset", otp);
+    const user = await checkCode({ email }, "reset", otp);
     if (!user) {
       return res.status(400).json({
         success: false,

@@ -140,6 +140,35 @@ test("5 wrong codes end the code, even for the right password", async () => {
   assert.equal((await verify(srv.lastCode(EMAIL))).status, 200);
 });
 
+test("at most 5 verification codes a day", async () => {
+  await signUpOnly(); // code 1
+  for (let i = 2; i <= 5; i++) {
+    await aMinuteLater("verifyOtpExpiry");
+    assert.equal((await login()).status, 403);
+  }
+  assert.equal(mailsTo(EMAIL), 5);
+  await aMinuteLater("verifyOtpExpiry");
+  assert.equal((await login()).status, 403);
+  assert.equal(mailsTo(EMAIL), 5, "no 6th code in the same day");
+  assert.equal((await verify(srv.lastCode(EMAIL))).status, 200, "the last code sent still works");
+});
+
+test("a code only counts for the account whose password matched", async () => {
+  // Two records with one email (possible before a unique index): the
+  // attacker knows the first one's password, the second one has a code.
+  const hash = await bcrypt.hash("secret123", 4);
+  const { insertedId: mine } = await users.insertOne({ email: EMAIL, password: hash, emailVerified: false });
+  const other = {
+    email: EMAIL, password: await bcrypt.hash("theirs99", 4), emailVerified: false,
+    verifyOtp: "123456", verifyOtpExpiry: new Date(Date.now() + 60_000), verifyOtpAttempts: 0,
+  };
+  const { insertedId: theirs } = await users.insertOne(other);
+
+  assert.equal((await verify("123456")).status, 400);
+  assert.equal((await users.findOne({ _id: mine })).emailVerified, false);
+  assert.equal((await users.findOne({ _id: theirs })).verifyOtpAttempts, 0, "their code wasn't touched");
+});
+
 test("hostile input on verify-email is refused", async () => {
   await signUpOnly();
   for (const body of [
@@ -248,6 +277,22 @@ test("only verified accounts can be made admin", async () => {
   const google = await googleLogin("g@example.com", "uid-g");
   assert.equal((await setRole(google.body.data._id, true)).status, 200);
   assert.equal((await setRole(new ObjectId(), true)).status, 404);
+});
+
+test("a Google account from the old sign-in can be made admin only after signing in again", async () => {
+  await insertAdmin();
+  const boss = (await googleLogin("boss@example.com", "uid-boss")).body.token;
+  // Created by the old, unchecked Google endpoint: no password, never verified.
+  const { insertedId } = await users.insertOne({ email: "old@example.com", authProvider: "google", googleId: "uid-old", isAdmin: false });
+  const promote = () => call("PUT", `/api/users/${insertedId}/role`, { isAdmin: true }, boss);
+
+  const refused = await promote();
+  assert.equal(refused.status, 400);
+  assert.match(refused.body.message, /sign in again/);
+  assert.equal((await users.findOne({ _id: insertedId })).isAdmin, false);
+
+  assert.equal((await googleLogin("old@example.com", "uid-old")).status, 200);
+  assert.equal((await promote()).status, 200);
 });
 
 test("no response carries a password, a code or the token version", async () => {

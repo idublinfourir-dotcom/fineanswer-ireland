@@ -108,6 +108,10 @@ test("publicUser: strips every secret field and keeps the rest", () => {
     password: "$2b$10$hash",
     tokenVersion: 2,
     ...Object.fromEntries(Object.keys({ ...clearCode("reset"), ...clearCode("verify") }).map((k) => [k, "x"])),
+    resetOtpSent: 3,
+    resetOtpSince: new Date(),
+    verifyOtpSent: 1,
+    verifyOtpSince: new Date(),
   };
   const before = { ...user };
   assert.deepEqual(publicUser(user), {

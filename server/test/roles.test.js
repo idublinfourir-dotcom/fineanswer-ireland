@@ -126,6 +126,38 @@ test("rejects hostile input and changes nothing else on the user", async () => {
 
 // ── Performance ─────────────────────────────────────────────────────────────
 
+test("sign-up and profile fields must be text, so the admin pages can't be broken", async () => {
+  for (const phone of [{ $gt: "" }, 123, ["x"]]) {
+    const res = await call("POST", "/api/users", { name: "x", email: "p@example.com", password: "secret123", phone });
+    assert.equal(res.status, 400, JSON.stringify(phone));
+  }
+  assert.equal(await collections.users.countDocuments({ email: "p@example.com" }), 0);
+
+  const student = await signUp("s@example.com");
+  const profile = (body) => call("PUT", "/api/users/me/profile", body, student.token);
+  for (const body of [
+    { name: { a: 1 } },
+    { phone: ["x"] },
+    { gpa: 3.5 },
+    { languageTest: "IELTS" },
+    { languageTest: null },
+    { languageTest: [] },
+    { languageTest: { testType: "IELTS", overallScore: { $gt: 1 } } },
+  ]) {
+    assert.equal((await profile(body)).status, 400, JSON.stringify(body));
+  }
+  const unchanged = await collections.users.findOne({ email: "s@example.com" });
+  assert.equal(unchanged.name, "x", "nothing was changed");
+
+  // What the profile page actually sends still works.
+  const ok = await profile({
+    name: "Student", phone: "0871234567", gpa: "3.5", graduationYear: "2024",
+    languageTest: { testType: "IELTS", overallScore: "7.5" },
+  });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.data.gpa, "3.5");
+});
+
 test("budget: 50 role changes take under 1.5s with at most 2 DB calls each", async (t) => {
   const admin = await makeAdmin("boss@example.com");
   const student = await signUp("s@example.com");

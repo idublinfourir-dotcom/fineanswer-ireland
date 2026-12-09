@@ -30,6 +30,9 @@ router.post(
         message: "Name and email are required fields",
       });
     }
+    if (phone !== undefined && typeof phone !== "string") {
+      return res.status(400).json({ success: false, message: "Phone must be text" });
+    }
 
     // Google accounts are created by POST /api/auth/google, which verifies the
     // Google sign-in. Accepting them here would skip that check.
@@ -192,10 +195,10 @@ router.put(
       return res.status(400).json({ success: false, message: "You can't change your own role." });
     }
 
-    // Promotion trusts the account's email, so a password account must have
-    // verified it first. Google accounts are verified by Google.
+    // Promotion trusts the account's email, so it must be verified: by the
+    // emailed code, a password reset, or a Google sign-in on the current code.
     const filter = { _id: new ObjectId(id) };
-    if (isAdmin) filter.$or = [{ password: { $exists: false } }, { emailVerified: true }];
+    if (isAdmin) filter.emailVerified = true;
     const user = await collections.users.findOneAndUpdate(
       filter,
       { $set: { isAdmin, updatedAt: new Date() } },
@@ -204,7 +207,7 @@ router.put(
     if (!user) {
       const exists = await collections.users.countDocuments({ _id: filter._id }, { limit: 1 });
       return exists
-        ? res.status(400).json({ success: false, message: "This user hasn't verified their email yet, so they can't be made an admin." })
+        ? res.status(400).json({ success: false, message: "This user hasn't verified their email yet, so they can't be made an admin. Ask them to sign in again: that verifies it." })
         : res.status(404).json({ success: false, message: "User not found" });
     }
     res.status(200).json({
@@ -237,7 +240,19 @@ router.put(
       yearsOfExperience,
       languageTest,
       picture,
-    } = req.body;
+    } = req.body ?? {};
+
+    // Everything here is shown as text on the admin pages, where any other
+    // type would break the page.
+    const text = { name, dateOfBirth, phone, country, city, address, postalCode, highestEducation,
+      university, graduationYear, gpa, workExperience, yearsOfExperience, picture };
+    const isText = (v) => v === undefined || typeof v === "string";
+    const scoresOk = languageTest === undefined ||
+      (languageTest !== null && typeof languageTest === "object" && !Array.isArray(languageTest) &&
+        Object.values(languageTest).every(isText));
+    if (!Object.values(text).every(isText) || !scoresOk) {
+      return res.status(400).json({ success: false, message: "Profile fields must be text" });
+    }
 
     const updateFields = { updatedAt: new Date() };
     if (name !== undefined) updateFields.name = name;
@@ -257,8 +272,7 @@ router.put(
       updateFields.workExperience = workExperience;
     if (yearsOfExperience !== undefined)
       updateFields.yearsOfExperience = yearsOfExperience;
-    if (languageTest !== undefined && typeof languageTest === "object")
-      updateFields.languageTest = languageTest;
+    if (languageTest !== undefined) updateFields.languageTest = languageTest;
     if (picture !== undefined) updateFields.picture = picture;
 
     const result = await collections.users.findOneAndUpdate(

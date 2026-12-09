@@ -131,6 +131,65 @@ test("one new OTP per minute, and a new OTP restores the guesses", async () => {
   assert.equal((await storedUser()).resetOtpAttempts, undefined, "cleared after use");
 });
 
+// Lets the once-a-minute limit pass, as if a minute went by.
+const aMinuteLater = () =>
+  collections.users.updateOne({ email: EMAIL }, { $set: { resetOtpExpiry: new Date(Date.now() + 9 * 60 * 1000 - 1000) } });
+
+test("at most 5 reset codes a day, so at most 25 guesses a day", async () => {
+  await signUp();
+  for (let i = 0; i < 5; i++) {
+    await requestReset();
+    const { resetOtp } = await storedUser();
+    for (let g = 0; g < 5; g++) assert.equal((await reset(wrongFor(resetOtp))).status, 400);
+    await aMinuteLater();
+  }
+  assert.equal(sendMail.mock.callCount(), 5);
+
+  // The 6th request looks the same to the caller, but no code is issued.
+  await requestReset();
+  assert.equal(sendMail.mock.callCount(), 5);
+  const spent = await storedUser();
+  assert.equal(spent.resetOtpSent, 5);
+  assert.equal((await reset(spent.resetOtp, "new-pass1")).status, 400, "the last code is used up");
+
+  // A day later codes flow again and the count starts over.
+  await collections.users.updateOne(
+    { email: EMAIL },
+    { $set: { resetOtpSince: new Date(Date.now() - 24 * 60 * 60 * 1000 - 1000) } },
+  );
+  await requestReset();
+  const fresh = await storedUser();
+  assert.equal(sendMail.mock.callCount(), 6);
+  assert.equal(fresh.resetOtpSent, 1);
+  assert.equal((await reset(fresh.resetOtp, "new-pass1")).status, 200);
+  assert.equal((await login("new-pass1")).status, 200);
+});
+
+test("parallel requests can't go past the daily cap", async () => {
+  await signUp();
+  await collections.users.updateOne(
+    { email: EMAIL },
+    { $set: { resetOtpSent: 4, resetOtpSince: new Date(), resetOtpExpiry: new Date(Date.now() - 1) } },
+  );
+  await Promise.all(Array.from({ length: 10 }, () => call("POST", "/api/auth/forgot-password", { email: EMAIL })));
+  assert.equal(sendMail.mock.callCount(), 1);
+  assert.equal((await storedUser()).resetOtpSent, 5);
+});
+
+test("an account with a code from before the daily cap gets a new code", async () => {
+  await signUp();
+  // Like a live record: an expired code from months ago, no counters.
+  await collections.users.updateOne(
+    { email: EMAIL },
+    { $set: { resetOtp: "123456", resetOtpExpiry: new Date("2026-08-24") } },
+  );
+  await requestReset();
+  const user = await storedUser();
+  assert.equal(sendMail.mock.callCount(), 1);
+  assert.equal(user.resetOtpSent, 1);
+  assert.notEqual(user.resetOtp, "123456");
+});
+
 test("an OTP issued before the guess counter existed still works", async () => {
   await signUp();
   await collections.users.updateOne(
