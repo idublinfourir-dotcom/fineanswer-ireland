@@ -12,7 +12,7 @@ import FAQSection from "./components/FAQSection";
 import FeaturedCourses from "./components/FeaturedCourses";
 import Footer from "./components/Footer";
 import Navbar3 from "./components/navbar3";
-import PackagesSection from "./components/PackagesSection";
+// import PackagesSection from "./components/PackagesSection"; // hidden, see section 13
 import ParticlesBackground from "./components/ParticlesBackground";
 import PartnerBank from "./components/PartnerBank";
 import PartnerLogos from "./components/PartnerLogos";
@@ -345,12 +345,14 @@ export default function LandingPage() {
         <EventsSection />
       </div>
 
-      {/* 13. PACKAGES */}
+      {/* 13. PACKAGES: hidden for now. Restore this block, the import above,
+          and the "Packages" links in navbar3.jsx and Footer.jsx to show it again.
       <div id="packages">
         <div className="scroll-reveal">
           <PackagesSection />
         </div>
       </div>
+      */}
 
       {/* 14. PARTNER BANKS */}
       <div className="scroll-reveal">

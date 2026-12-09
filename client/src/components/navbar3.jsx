@@ -284,6 +284,7 @@ export default function Navbar({
             >
               Services
             </a>
+            {/* Packages link hidden while the packages section is hidden (LandingPage.jsx section 13)
             <a
               href="/#packages"
               className={location.pathname === "/" && hash === "packages" ? "active" : undefined}
@@ -291,6 +292,7 @@ export default function Navbar({
             >
               Packages
             </a>
+            */}
             <a
               href="/#contact"
               className={location.pathname === "/" && hash === "contact" ? "active" : undefined}

@@ -15,7 +15,7 @@ const quickLinks = [
   { label: "Home",          to: "/" },
   { label: "About Us",      to: "/#about" },
   { label: "Services",      to: "/#services" },
-  { label: "Packages",      to: "/#packages" },
+  // { label: "Packages",      to: "/#packages" }, // hidden, see LandingPage.jsx section 13
   { label: "Blog",          to: "/blog" },
   { label: "Career",        to: "/career" },
   { label: "Contact",       to: "/#contact" },
