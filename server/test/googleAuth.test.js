@@ -2,89 +2,22 @@
 // real Express routes and a throwaway local mongod. Firebase certs are faked.
 const { test, before, after, beforeEach, mock } = require("node:test");
 const assert = require("node:assert/strict");
-const { spawn } = require("node:child_process");
-const fs = require("node:fs");
-const net = require("node:net");
-const os = require("node:os");
-const path = require("node:path");
-const { PROJECT_ID, newKeyPair, signToken, stubFetch } = require("./fakeFirebase");
+const { PROJECT_ID, newKeyPair, signToken } = require("./fakeFirebase");
+const { ADMIN_EMAIL: ADMIN, startTestServer } = require("./testServer");
 
-const ADMIN = "admin@example.com";
-let mongod, dbDir, server, base, collections, client, certCalls;
-
-const freePort = () =>
-  new Promise((resolve) => {
-    const s = net.createServer().listen(0, "127.0.0.1", () => {
-      const { port } = s.address();
-      s.close(() => resolve(port));
-    });
-  });
-
-const startMongod = async () => {
-  const port = await freePort();
-  dbDir = fs.mkdtempSync(path.join(os.tmpdir(), "fa-test-mongo-"));
-  mongod = spawn("mongod", ["--dbpath", dbDir, "--port", String(port), "--bind_ip", "127.0.0.1"]);
-  await new Promise((resolve, reject) => {
-    mongod.on("error", reject);
-    mongod.on("exit", (code) => reject(new Error(`mongod exited with ${code}`)));
-    mongod.stdout.on("data", (d) => String(d).includes("Waiting for connections") && resolve());
-  });
-  return `mongodb://127.0.0.1:${port}`;
-};
+let srv, collections, call, certCalls;
 
 before(async () => {
-  process.env.MONGODB_URI = await startMongod();
-  // Guard: never run these tests against a real database.
-  assert.match(process.env.MONGODB_URI, /^mongodb:\/\/127\.0\.0\.1:\d+$/);
-  Object.assign(process.env, {
-    NODE_ENV: "test",
-    JWT_SECRET: "test-secret",
-    ADMIN_EMAIL: ADMIN,
-    FIREBASE_PROJECT_ID: PROJECT_ID,
-  });
-
-  const db = require("../config/db");
-  ({ collections, client } = db);
-  const log = console.log;
-  console.log = () => {};
-  await db.connectDB();
-  console.log = log;
-
-  const express = require("express");
-  const app = express();
-  app.use(express.json());
-  app.use("/api/auth", require("../routes/auth"));
-  app.use("/api/users", require("../routes/users"));
-  app.use((err, _req, res, _next) => res.status(500).json({ success: false, message: "Server error" }));
-  await new Promise((r) => (server = app.listen(0, "127.0.0.1", r)));
-  base = `http://127.0.0.1:${server.address().port}`;
-  certCalls = stubFetch({ mock }, { allowedOrigin: base });
+  srv = await startTestServer(mock);
+  ({ collections, call, certCalls } = srv);
 });
 
-after(async () => {
-  mock.restoreAll();
-  server?.close();
-  await client?.close();
-  mongod?.kill();
-  await new Promise((r) => (mongod ? mongod.once("exit", r) : r()));
-  fs.rmSync(dbDir, { recursive: true, force: true });
-});
+after(() => srv?.stop());
 
 beforeEach(async () => {
   await collections.users.deleteMany({});
 });
 
-const call = async (method, url, body, token) => {
-  const res = await fetch(base + url, {
-    method,
-    headers: {
-      "content-type": "application/json",
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  return { status: res.status, body: await res.json() };
-};
 const googleLogin = (idToken, extra = {}) => call("POST", "/api/auth/google", { idToken, ...extra });
 
 // ── Integration ─────────────────────────────────────────────────────────────
@@ -209,8 +142,10 @@ test("POST /api/users refuses Google sign-up, so no session without proof", asyn
 });
 
 test("roles: anonymous, student and admin on an admin-only route", async () => {
-  const student = await googleLogin(signToken());
-  const admin = await googleLogin(signToken({ sub: "uid-admin", email: ADMIN }));
+  // Admin comes from the stored record; ADMIN_EMAIL is set in the harness and grants nothing.
+  await collections.users.insertOne({ email: "boss@example.com", googleId: "uid-boss", isAdmin: true });
+  const student = await googleLogin(signToken({ sub: "uid-admin-email", email: ADMIN }));
+  const admin = await googleLogin(signToken({ sub: "uid-boss", email: "boss@example.com" }));
   assert.equal(student.body.isAdmin, false);
   assert.equal(admin.body.isAdmin, true);
 

@@ -1,0 +1,85 @@
+// Starts a throwaway local mongod and the real auth/users routes on a random
+// port. Firebase certs are faked; any other outside request fails the test.
+const assert = require("node:assert/strict");
+const { spawn } = require("node:child_process");
+const fs = require("node:fs");
+const net = require("node:net");
+const os = require("node:os");
+const path = require("node:path");
+const { PROJECT_ID, stubFetch } = require("./fakeFirebase");
+
+// Kept set on purpose: admin must come from the user record, never this env var.
+const ADMIN_EMAIL = "admin@example.com";
+
+const freePort = () =>
+  new Promise((resolve) => {
+    const s = net.createServer().listen(0, "127.0.0.1", () => {
+      const { port } = s.address();
+      s.close(() => resolve(port));
+    });
+  });
+
+async function startTestServer(mock) {
+  const port = await freePort();
+  const dbDir = fs.mkdtempSync(path.join(os.tmpdir(), "fa-test-mongo-"));
+  const mongod = spawn("mongod", ["--dbpath", dbDir, "--port", String(port), "--bind_ip", "127.0.0.1"]);
+  await new Promise((resolve, reject) => {
+    mongod.on("error", reject);
+    mongod.on("exit", (code) => reject(new Error(`mongod exited with ${code}`)));
+    mongod.stdout.on("data", (d) => String(d).includes("Waiting for connections") && resolve());
+  });
+
+  Object.assign(process.env, {
+    MONGODB_URI: `mongodb://127.0.0.1:${port}`,
+    NODE_ENV: "test",
+    JWT_SECRET: "test-secret",
+    ADMIN_EMAIL,
+    FIREBASE_PROJECT_ID: PROJECT_ID,
+  });
+  // Guard: never run these tests against a real database.
+  assert.match(process.env.MONGODB_URI, /^mongodb:\/\/127\.0\.0\.1:\d+$/);
+
+  const db = require("../config/db");
+  const log = console.log;
+  console.log = () => {};
+  await db.connectDB();
+  console.log = log;
+
+  const express = require("express");
+  const app = express();
+  app.use(express.json());
+  app.use("/api/auth", require("../routes/auth"));
+  app.use("/api/users", require("../routes/users"));
+  app.use((err, _req, res, _next) => res.status(500).json({ success: false, message: "Server error" }));
+  const server = await new Promise((r) => {
+    const s = app.listen(0, "127.0.0.1", () => r(s));
+  });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const certCalls = stubFetch({ mock }, { allowedOrigin: base });
+
+  const call = async (method, url, body, token) => {
+    const res = await fetch(base + url, {
+      method,
+      headers: {
+        "content-type": "application/json",
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return { status: res.status, body: await res.json() };
+  };
+
+  const stop = async () => {
+    mock.restoreAll();
+    server.close();
+    await db.client.close();
+    const exited = new Promise((r) => mongod.once("exit", r));
+    mongod.kill();
+    await exited;
+    fs.rmSync(dbDir, { recursive: true, force: true });
+  };
+
+  return { collections: db.collections, call, certCalls, stop };
+}
+
+module.exports = { ADMIN_EMAIL, startTestServer };

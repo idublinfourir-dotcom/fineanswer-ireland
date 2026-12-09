@@ -332,3 +332,59 @@
   background: #fef3c7;
   color: #92400e;
 }
+
+/* Role management */
+.admins-section {
+  margin-bottom: 24px;
+  padding: 16px 20px;
+  background: #fff;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+}
+.admins-section h3 {
+  margin: 0 0 12px;
+  font-size: 1rem;
+}
+.admins-section ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.admins-section li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid #f1f1f1;
+}
+.admins-section li:first-child {
+  border-top: none;
+}
+.role-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.role-confirm {
+  display: inline-flex;
+  gap: 8px;
+}
+.role-btn {
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--color-primary);
+  background: #fff;
+  color: var(--color-primary);
+  cursor: pointer;
+  font-size: 0.875rem;
+}
+.role-btn--confirm {
+  background: var(--color-primary);
+  color: #fff;
+}
+.role-btn--cancel {
+  border-color: #d1d5db;
+  color: #374151;
+}

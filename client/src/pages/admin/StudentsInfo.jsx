@@ -4,6 +4,35 @@ import { API_BASE_URL } from "../../config/api";
 import { getToken } from "../../utils/tokenStorage";
 import "./StudentsInfo.css";
 
+// Two-step button: first click asks, second click acts.
+function ConfirmButton({ label, onConfirm }) {
+  const [armed, setArmed] = useState(false);
+  if (!armed) {
+    return (
+      <button type="button" className="role-btn" onClick={() => setArmed(true)}>
+        {label}
+      </button>
+    );
+  }
+  return (
+    <span className="role-confirm">
+      <button
+        type="button"
+        className="role-btn role-btn--confirm"
+        onClick={() => {
+          setArmed(false);
+          onConfirm();
+        }}
+      >
+        Yes, {label.toLowerCase()}
+      </button>
+      <button type="button" className="role-btn role-btn--cancel" onClick={() => setArmed(false)}>
+        Cancel
+      </button>
+    </span>
+  );
+}
+
 function StudentCard({ student, onViewDetails }) {
   const [imgError, setImgError] = useState(false);
   const profileImageUrl = student?.picture || student?.photoURL;
@@ -68,7 +97,7 @@ function StudentCard({ student, onViewDetails }) {
   );
 }
 
-function StudentDetailModal({ student, onClose }) {
+function StudentDetailModal({ student, onClose, onMakeAdmin }) {
   const [imgError, setImgError] = useState(false);
   const profileImageUrl = student?.picture || student?.photoURL;
   const showImage = profileImageUrl && !imgError;
@@ -124,6 +153,11 @@ function StudentDetailModal({ student, onClose }) {
               <p>{student.email}</p>
               <p className="text-muted">Joined {formatDate(student.createdAt)}</p>
             </div>
+          </div>
+
+          <div className="detail-section role-actions">
+            <span>Role: Student</span>
+            <ConfirmButton label="Make admin" onConfirm={() => onMakeAdmin(student)} />
           </div>
 
           {/* Personal Information */}
@@ -242,6 +276,8 @@ function StudentDetailModal({ student, onClose }) {
 
 export default function StudentsInfo() {
   const [students, setStudents] = useState([]);
+  const [admins, setAdmins] = useState([]);
+  const [roleError, setRoleError] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedStudent, setSelectedStudent] = useState(null);
@@ -270,8 +306,8 @@ export default function StudentsInfo() {
         }
 
         const allUsers = data.users || [];
-        const studentList = allUsers.filter((u) => !u.isAdmin);
-        setStudents(studentList);
+        setStudents(allUsers.filter((u) => !u.isAdmin));
+        setAdmins(allUsers.filter((u) => u.isAdmin));
       } catch (err) {
         setError(err.message || "Failed to load students");
         setStudents([]);
@@ -282,6 +318,30 @@ export default function StudentsInfo() {
 
     fetchStudents();
   }, []);
+
+  const changeRole = async (user, isAdmin) => {
+    setRoleError(null);
+    try {
+      const response = await fetch(`${API_BASE_URL}/users/${user._id}/role`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
+        body: JSON.stringify({ isAdmin }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || "Could not change role");
+      const updated = { ...user, ...data.data };
+      if (isAdmin) {
+        setStudents((list) => list.filter((u) => u._id !== user._id));
+        setAdmins((list) => [...list, updated]);
+      } else {
+        setAdmins((list) => list.filter((u) => u._id !== user._id));
+        setStudents((list) => [...list, updated]);
+      }
+      setSelectedStudent(null);
+    } catch (err) {
+      setRoleError(err.message);
+    }
+  };
 
   const filteredStudents = students.filter((s) => {
     const q = search.toLowerCase();
@@ -306,6 +366,24 @@ export default function StudentsInfo() {
           />
         </div>
       </div>
+
+      {roleError && <div className="students-error">{roleError}</div>}
+
+      {!loading && !error && admins.length > 0 && (
+        <div className="admins-section">
+          <h3>Admins</h3>
+          <ul>
+            {admins.map((a) => (
+              <li key={a._id}>
+                <span>
+                  {a.name || "No name"} <span className="text-muted">{a.email}</span>
+                </span>
+                <ConfirmButton label="Remove admin" onConfirm={() => changeRole(a, false)} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {loading && (
         <div className="students-loading">Loading students...</div>
@@ -337,6 +415,7 @@ export default function StudentsInfo() {
         <StudentDetailModal
           student={selectedStudent}
           onClose={() => setSelectedStudent(null)}
+          onMakeAdmin={(student) => changeRole(student, true)}
         />
       )}
     </div>
