@@ -172,3 +172,4 @@ router.get(
 );
 
 module.exports = router;
+module.exports.canReadDocument = canReadDocument; // for unit tests

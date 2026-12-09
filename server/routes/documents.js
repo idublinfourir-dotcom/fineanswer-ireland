@@ -220,3 +220,4 @@ router.delete(
 );
 
 module.exports = router;
+module.exports.isAllowedDocumentUrl = isAllowedDocumentUrl; // for unit tests
