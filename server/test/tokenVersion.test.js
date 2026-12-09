@@ -67,13 +67,13 @@ test("the shared token check (also used by payments) refuses an old login", asyn
   assert.equal(await userFromToken(token), null);
 });
 
-test("tokens issued before versions existed keep working until a reset", async () => {
-  await signUpAndLogin();
+test("logins issued before versions existed are refused, even on an untouched account", async () => {
+  // The old Google sign-in could hand these out for any email, so none is trusted.
+  const current = await signUpAndLogin();
   const { _id } = await srv.collections.users.findOne({ email: EMAIL });
   const old = jwt.sign({ userId: _id.toString() }, process.env.JWT_SECRET, { expiresIn: "30d" });
-  assert.equal((await me(old)).status, 200);
-  await resetPassword("new-pass1");
   assert.equal((await me(old)).status, 401);
+  assert.equal((await me(current)).status, 200, "a login from the current code still works");
 });
 
 test("forged or malformed tokens are refused, never a server error", async () => {
@@ -82,6 +82,7 @@ test("forged or malformed tokens are refused, never a server error", async () =>
   const sign = (claims, secret = process.env.JWT_SECRET) => jwt.sign(claims, secret);
   for (const token of [
     sign({ userId: _id.toString(), v: 1 }), // version from the future
+    sign({ userId: _id.toString(), v: "0" }), // version that isn't a number
     sign({ userId: _id.toString(), v: 0 }, "some-other-secret"),
     sign({ userId: "not-an-id", v: 0 }),
     sign({ userId: { $ne: null }, v: 0 }),

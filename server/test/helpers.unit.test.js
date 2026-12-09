@@ -88,6 +88,9 @@ test("userFromToken: refuses bad tokens before any database lookup", async () =>
     "garbage",
     "",
     jwt.sign({ userId: id, v: 0 }, "some-other-secret"),
+    jwt.sign({ userId: id }, "unit-test-secret"), // from before versions existed
+    jwt.sign({ userId: id, v: "0" }, "unit-test-secret"),
+    jwt.sign({ userId: id, v: null }, "unit-test-secret"),
     jwt.sign({ userId: id, v: 0 }, "unit-test-secret", { expiresIn: -10 }),
     jwt.sign({ userId: id, v: 0 }, "unit-test-secret", { algorithm: "HS512" }).replace(/^[^.]+/, "eyJhbGciOiJub25lIn0"),
     jwt.sign({ userId: { $ne: null }, v: 0 }, "unit-test-secret"),

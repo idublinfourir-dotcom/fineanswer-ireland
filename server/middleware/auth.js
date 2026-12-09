@@ -10,8 +10,7 @@ if (!JWT_SECRET || ["your-secret-key-change-this-in-production", "your_jwt_secre
 
 // The one place login tokens are made and checked. "v" is the user's
 // tokenVersion: bumping it (password reset, Google taking over an unverified
-// account) ends every older login. A missing claim or field counts as 0, so
-// tokens issued before this keep working.
+// account) ends every older login. A user with no tokenVersion counts as 0.
 const signToken = (user) =>
   jwt.sign({ userId: user._id.toString(), v: user.tokenVersion || 0 }, JWT_SECRET, {
     expiresIn: "30d",
@@ -26,8 +25,11 @@ const userFromToken = async (token) => {
     return null;
   }
   if (typeof decoded.userId !== "string" || !ObjectId.isValid(decoded.userId)) return null;
+  // Tokens without "v" were issued before 9 December 2026, by code whose
+  // Google sign-in handed out logins for any email. None of them is trusted.
+  if (!Number.isInteger(decoded.v)) return null;
   const user = await collections.users.findOne({ _id: new ObjectId(decoded.userId) });
-  return user && (decoded.v || 0) === (user.tokenVersion || 0) ? user : null;
+  return user && decoded.v === (user.tokenVersion || 0) ? user : null;
 };
 
 // A user record as it may be sent to a browser: no password, token version or
