@@ -22,9 +22,9 @@ beforeEach(async () => {
 
 const EMAIL = "victim@example.com";
 const signUp = async () => {
-  const res = await call("POST", "/api/users", { name: "V", email: EMAIL, password: "original1" });
-  assert.equal(res.status, 201);
-  return res.body.data._id;
+  const { id } = await srv.signUp(EMAIL, { name: "V" }, "original1");
+  srv.mail.mock.resetCalls();
+  return id;
 };
 const login = (password) => call("POST", "/api/auth/login", { email: EMAIL, password });
 const requestReset = async () =>

@@ -30,6 +30,15 @@ const userFromToken = async (token) => {
   return user && (decoded.v || 0) === (user.tokenVersion || 0) ? user : null;
 };
 
+// A user record as it may be sent to a browser: no password, codes or token version.
+const SECRET_FIELDS = [
+  "password", "tokenVersion",
+  "resetOtp", "resetOtpExpiry", "resetOtpAttempts",
+  "verifyOtp", "verifyOtpExpiry", "verifyOtpAttempts",
+];
+const publicUser = (user) =>
+  Object.fromEntries(Object.entries(user).filter(([k]) => !SECRET_FIELDS.includes(k)));
+
 // Wraps async route handlers so rejected promises pass to Express error handler
 const asyncHandler = (fn) => (req, res, next) =>
   Promise.resolve(fn(req, res, next)).catch(next);
@@ -89,4 +98,4 @@ const requireAdmin = (req, res, next) => {
   next();
 };
 
-module.exports = { asyncHandler, authenticateToken, requireAdmin, signToken, userFromToken };
+module.exports = { asyncHandler, authenticateToken, requireAdmin, signToken, userFromToken, publicUser };

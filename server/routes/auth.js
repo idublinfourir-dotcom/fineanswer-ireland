@@ -1,62 +1,48 @@
-const crypto = require("node:crypto");
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-const nodemailer = require("nodemailer");
-const { ObjectId } = require("mongodb");
 const { collections } = require("../config/db");
 const {
   asyncHandler,
   authenticateToken,
   signToken,
+  publicUser,
 } = require("../middleware/auth");
 const { verifyFirebaseIdToken } = require("../services/firebaseToken");
+const { sendCode, checkCode, clearCode } = require("../services/emailCodes");
 
-const router = express.Router();
+// Password accounts must prove they own their email before they can sign in.
+// Accounts from before verification existed have no flag and count as
+// unverified: their owner gets a code at their next password login.
+const isVerified = (user) => user.emailVerified === true;
 
-const OTP_TTL_MS = 10 * 60 * 1000;
-const OTP_RESEND_MS = 60 * 1000;
-const MAX_OTP_ATTEMPTS = 5;
+const loginResponse = (user, message) => ({
+  success: true,
+  message,
+  token: signToken(user),
+  data: publicUser(user),
+  isAdmin: user.isAdmin || false,
+});
 
-// Helper: send OTP email
-const sendOTPemail = async (email, otp) => {
-  const emailUser = (
-    process.env.SMTP_USER ||
-    process.env.EMAIL_USER ||
-    ""
-  ).trim();
-  const emailPass = (
-    process.env.SMTP_PASS ||
-    process.env.EMAIL_PASS ||
-    ""
-  ).replace(/\s/g, "");
-  if (!emailUser || !emailPass) {
-    throw new Error(
-      "Email credentials not configured. Add SMTP_USER and SMTP_PASS to .env",
-    );
+// Answer for a correct password on an unverified account: email a code
+// (at most one a minute) and ask for it.
+const askForCode = async (res, user) => {
+  try {
+    await sendCode(user, "verify");
+  } catch {
+    return res.status(500).json({
+      success: false,
+      message: "We couldn't send your verification code. Please try again in a moment.",
+    });
   }
-  const transporter = nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 587,
-    secure: false,
-    requireTLS: true,
-    auth: { user: emailUser, pass: emailPass },
-  });
-  return transporter.sendMail({
-    from: process.env.SMTP_FROM || `FineAnswer <${emailUser}>`,
-    to: email,
-    subject: "FineAnswer - Your OTP for password reset",
-    text: `Your OTP for password reset is ${otp}. It expires in 10 minutes.`,
-    html: `
-      <h1 style="color: #2c3e50;">Hello</h1>
-      <h2>Your OTP for password reset: <strong>${otp}</strong></h2>
-      <p>Please use this OTP to reset your password.</p>
-      <p>This OTP will expire in 10 minutes.</p>
-      <p>If you did not request a password reset, please ignore this email.</p>
-      <p>Team FineAnswer</p>
-    `,
+  return res.status(403).json({
+    success: false,
+    needsVerification: true,
+    message: `Enter the 6-digit code we emailed to ${user.email}. It can take a minute to arrive.`,
   });
 };
+
+const router = express.Router();
 
 // POST /api/auth/login
 router.post(
@@ -91,16 +77,42 @@ router.post(
         .json({ success: false, message: "Invalid email or password" });
     }
 
-    const token = signToken(user);
-    const { password: _, ...userWithoutPassword } = user;
+    if (!isVerified(user)) return askForCode(res, user);
 
-    res.status(200).json({
-      success: true,
-      message: "Login successful",
-      token,
-      data: userWithoutPassword,
-      isAdmin: user.isAdmin || false,
-    });
+    res.status(200).json(loginResponse(user, "Login successful"));
+  }),
+);
+
+// POST /api/auth/verify-email
+// Activates a password account. Needs the password as well as the emailed
+// code, so whoever reads the inbox can't activate an account with somebody
+// else's password on it.
+router.post(
+  "/verify-email",
+  asyncHandler(async (req, res) => {
+    const { email, password, otp } = req.body ?? {};
+    if ([email, password, otp].some((v) => typeof v !== "string" || !v)) {
+      return res.status(400).json({ success: false, message: "Email, password and code are required" });
+    }
+
+    const user = await collections.users.findOne({ email });
+    if (!user?.password || !(await bcrypt.compare(password, user.password))) {
+      return res.status(401).json({ success: false, message: "Invalid email or password" });
+    }
+    if (isVerified(user)) return res.status(200).json(loginResponse(user, "Login successful"));
+
+    if (!(await checkCode(email, "verify", otp))) {
+      return res.status(400).json({
+        success: false,
+        message: "That code is wrong or has expired. Try again, or ask for a new code.",
+      });
+    }
+    const verified = await collections.users.findOneAndUpdate(
+      { _id: user._id },
+      { $set: { emailVerified: true, updatedAt: new Date() }, $unset: clearCode("verify") },
+      { returnDocument: "after" },
+    );
+    res.status(200).json(loginResponse(verified, "Email verified"));
   }),
 );
 
@@ -125,26 +137,8 @@ router.post(
     const user = await collections.users.findOne({ email });
     if (!user) return res.status(200).json(successResponse);
 
-    const otp = String(crypto.randomInt(100000, 1000000));
-    const now = Date.now();
-    const resetOtpExpiry = new Date(now + OTP_TTL_MS);
-
-    // One new code per minute at most: caps guessing (MAX_OTP_ATTEMPTS per
-    // code) and stops the endpoint being used to flood someone's inbox.
-    const issued = await collections.users.updateOne(
-      {
-        _id: user._id,
-        $or: [
-          { resetOtpExpiry: { $exists: false } },
-          { resetOtpExpiry: { $lte: new Date(now + OTP_TTL_MS - OTP_RESEND_MS) } },
-        ],
-      },
-      { $set: { resetOtp: otp, resetOtpExpiry, resetOtpAttempts: 0, updatedAt: new Date() } },
-    );
-    if (!issued.modifiedCount) return res.status(200).json(successResponse);
-
     try {
-      await sendOTPemail(email, otp);
+      await sendCode(user, "reset");
     } catch {
       return res.status(500).json({
         success: false,
@@ -179,19 +173,8 @@ router.post(
       });
     }
 
-    // Each guess spends an attempt atomically, so parallel guesses can't go
-    // past the limit. $not/$gte also matches codes issued before this field.
-    const user = await collections.users.findOneAndUpdate(
-      {
-        email,
-        resetOtp: { $exists: true },
-        resetOtpExpiry: { $gt: new Date() },
-        resetOtpAttempts: { $not: { $gte: MAX_OTP_ATTEMPTS } },
-      },
-      { $inc: { resetOtpAttempts: 1 } },
-    );
-
-    if (!user || user.resetOtp !== otp) {
+    const user = await checkCode(email, "reset", otp);
+    if (!user) {
       return res.status(400).json({
         success: false,
         message: "Invalid or expired OTP. Please request a new one.",
@@ -204,8 +187,9 @@ router.post(
     await collections.users.updateOne(
       { _id: user._id },
       {
-        $set: { password: hashedPassword, updatedAt: new Date() },
-        $unset: { resetOtp: "", resetOtpExpiry: "", resetOtpAttempts: "" },
+        // The code came from their inbox, so the email is theirs.
+        $set: { password: hashedPassword, emailVerified: true, updatedAt: new Date() },
+        $unset: clearCode("reset"),
         $inc: { tokenVersion: 1 }, // ends every existing login
       },
     );
@@ -276,67 +260,56 @@ router.post(
       });
     }
 
-    if (user && picture) {
-      await collections.users.updateOne(
+    // Otherwise an existing account with this email gets linked.
+    user ??= await collections.users.findOne({ email });
+
+    if (user) {
+      // Google has just proved this person owns the email. A password on an
+      // unverified account was set by whoever signed up first, or linked under
+      // the old unchecked endpoint, and that may be someone else: remove it and
+      // end its logins.
+      const takeOver = user.password && !isVerified(user);
+      user = await collections.users.findOneAndUpdate(
         { _id: user._id },
-        { $set: { picture, updatedAt: new Date() } },
-      );
-      user = await collections.users.findOne({ _id: user._id });
-    }
-
-    if (!user) {
-      user = await collections.users.findOne({ email });
-
-      if (user) {
-        await collections.users.updateOne(
-          { _id: user._id },
-          {
-            $set: {
-              googleId,
-              authProvider: "google",
-              picture: picture || user.picture,
-              updatedAt: new Date(),
-            },
+        {
+          $set: {
+            googleId,
+            authProvider: "google",
+            picture: picture || user.picture || null,
+            emailVerified: true,
+            updatedAt: new Date(),
           },
-        );
-        user = await collections.users.findOne({ _id: user._id });
-      } else {
-        const newUser = {
-          name: name || email.split("@")[0],
-          email,
-          googleId,
-          authProvider: "google",
-          picture: picture || null,
-          isAdmin: false, // admin is granted per user via PUT /api/users/:id/role
-          progressTracker: [],
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        };
-        const result = await collections.users.insertOne(newUser);
-        user = await collections.users.findOne({ _id: result.insertedId });
-      }
+          ...(takeOver && { $unset: { password: "" }, $inc: { tokenVersion: 1 } }),
+        },
+        { returnDocument: "after" },
+      );
+    } else {
+      const newUser = {
+        name: name || email.split("@")[0],
+        email,
+        googleId,
+        authProvider: "google",
+        picture: picture || null,
+        emailVerified: true,
+        isAdmin: false, // admin is granted per user via PUT /api/users/:id/role
+        progressTracker: [],
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      const result = await collections.users.insertOne(newUser);
+      user = await collections.users.findOne({ _id: result.insertedId });
     }
 
-    const token = signToken(user);
-    const { password: _, ...userWithoutPassword } = user;
-
-    res.status(200).json({
-      success: true,
-      message: "Login successful",
-      token,
-      data: userWithoutPassword,
-      isAdmin: user.isAdmin || false,
-    });
+    res.status(200).json(loginResponse(user, "Login successful"));
   }),
 );
 
 // GET /api/auth/me
 router.get("/me", authenticateToken, (req, res) => {
-  const { password, ...userWithoutPassword } = req.user;
   res.status(200).json({
     success: true,
-    data: userWithoutPassword,
-    isAdmin: userWithoutPassword.isAdmin || false,
+    data: publicUser(req.user),
+    isAdmin: req.user.isAdmin || false,
   });
 });
 

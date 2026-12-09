@@ -6,8 +6,9 @@ const {
   asyncHandler,
   authenticateToken,
   requireAdmin,
-  signToken,
+  publicUser,
 } = require("../middleware/auth");
+const { sendCode } = require("../services/emailCodes");
 
 const router = express.Router();
 
@@ -23,7 +24,7 @@ router.post(
       authProvider = "email",
     } = req.body ?? {};
 
-    if (!name || !email) {
+    if (typeof name !== "string" || typeof email !== "string" || !name || !email) {
       return res.status(400).json({
         success: false,
         message: "Name and email are required fields",
@@ -39,7 +40,7 @@ router.post(
       });
     }
 
-    if (!password) {
+    if (typeof password !== "string" || !password) {
       return res.status(400).json({
         success: false,
         message: "Password is required for email authentication",
@@ -56,7 +57,7 @@ router.post(
     if (existingUser) {
       return res.status(400).json({
         success: false,
-        message: "User with this email already exists",
+        message: "An account with this email already exists. If it's yours, log in or reset your password.",
       });
     }
 
@@ -64,6 +65,7 @@ router.post(
       name,
       email,
       authProvider,
+      emailVerified: false, // set by POST /api/auth/verify-email
       isAdmin: false, // admin is granted per user via PUT /api/users/:id/role
       progressTracker: [],
       createdAt: new Date(),
@@ -75,17 +77,20 @@ router.post(
     newUser.password = await bcrypt.hash(password, salt);
 
     const result = await collections.users.insertOne(newUser);
-    const user = await collections.users.findOne({ _id: result.insertedId });
-    const { password: _, ...userWithoutPassword } = user;
 
-    const token = signToken(user);
-
+    // No login yet: the account works once the emailed code is entered.
+    try {
+      await sendCode({ _id: result.insertedId, email }, "verify");
+    } catch {
+      return res.status(500).json({
+        success: false,
+        message: "Your account was created, but we couldn't send the verification code. Log in to get a new one.",
+      });
+    }
     res.status(201).json({
       success: true,
-      message: "User created successfully",
-      token,
-      isAdmin: user.isAdmin || false,
-      data: userWithoutPassword,
+      needsVerification: true,
+      message: `We emailed a 6-digit code to ${email}. Enter it to finish creating your account.`,
     });
   }),
 );
@@ -97,10 +102,9 @@ router.get(
   requireAdmin,
   asyncHandler(async (req, res) => {
     const users = await collections.users.find({}).toArray();
-    const usersWithoutPassword = users.map(({ password, ...rest }) => rest);
     res.status(200).json({
       success: true,
-      users: usersWithoutPassword,
+      users: users.map(publicUser),
     });
   }),
 );
@@ -188,21 +192,25 @@ router.put(
       return res.status(400).json({ success: false, message: "You can't change your own role." });
     }
 
+    // Promotion trusts the account's email, so a password account must have
+    // verified it first. Google accounts are verified by Google.
+    const filter = { _id: new ObjectId(id) };
+    if (isAdmin) filter.$or = [{ password: { $exists: false } }, { emailVerified: true }];
     const user = await collections.users.findOneAndUpdate(
-      { _id: new ObjectId(id) },
+      filter,
       { $set: { isAdmin, updatedAt: new Date() } },
-      {
-        returnDocument: "after",
-        projection: { password: 0, resetOtp: 0, resetOtpExpiry: 0 },
-      },
+      { returnDocument: "after" },
     );
     if (!user) {
-      return res.status(404).json({ success: false, message: "User not found" });
+      const exists = await collections.users.countDocuments({ _id: filter._id }, { limit: 1 });
+      return exists
+        ? res.status(400).json({ success: false, message: "This user hasn't verified their email yet, so they can't be made an admin." })
+        : res.status(404).json({ success: false, message: "User not found" });
     }
     res.status(200).json({
       success: true,
       message: isAdmin ? "User is now an admin" : "User is now a student",
-      data: user,
+      data: publicUser(user),
     });
   }),
 );
@@ -263,11 +271,10 @@ router.put(
       return res.status(404).json({ success: false, message: "User not found" });
     }
 
-    const { password: _, ...userWithoutPassword } = result;
     res.status(200).json({
       success: true,
       message: "Profile updated successfully",
-      data: userWithoutPassword,
+      data: publicUser(result),
     });
   }),
 );

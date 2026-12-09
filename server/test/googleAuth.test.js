@@ -41,17 +41,14 @@ test("signing in again finds the same user", async () => {
   assert.equal(await collections.users.countDocuments(), 1);
 });
 
-test("links Google to an existing email/password account with the same verified email", async () => {
-  const signup = await call("POST", "/api/users", {
-    name: "Alice",
-    email: "alice@example.com",
-    password: "secret123",
-  });
-  assert.equal(signup.status, 201);
+test("links Google to an existing verified email/password account, keeping its password", async () => {
+  const signup = await srv.signUp("alice@example.com", { name: "Alice" });
   const res = await googleLogin(signToken());
   assert.equal(res.status, 200);
-  assert.equal(res.body.data._id, signup.body.data._id);
+  assert.equal(res.body.data._id, signup.id);
   assert.equal(res.body.data.googleId, "uid-alice");
+  const pw = await call("POST", "/api/auth/login", { email: "alice@example.com", password: "secret123" });
+  assert.equal(pw.status, 200);
 });
 
 // ── Security ────────────────────────────────────────────────────────────────

@@ -5,6 +5,7 @@ import { API_BASE_URL } from "./config/api";
 import "./LoginPage.css";
 import { AuthContext } from "./pages/Provider/ContextProvider";
 import { setToken } from "./utils/tokenStorage";
+import VerifyEmailStep from "./components/VerifyEmailStep";
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -22,6 +23,8 @@ export default function LoginPage() {
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [rememberMe, setRememberMe] = useState(false);
   const [message, setMessage] = useState(null);
+  // Set when the password was right but the email isn't verified yet.
+  const [pending, setPending] = useState(null);
 
   // Image slideshow
   useEffect(() => {
@@ -36,7 +39,31 @@ export default function LoginPage() {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  
+  // Store the login and go to the right dashboard (password, code or Google).
+  const finishLogin = (result, text) => {
+    const { token, isAdmin: adminStatus, data } = result;
+
+    // Persist per "Remember me": localStorage if checked, else sessionStorage
+    setToken(token, rememberMe);
+    const isAdminFromResponse =
+      typeof adminStatus === "boolean"
+        ? adminStatus
+        : typeof data?.isAdmin === "boolean"
+          ? data.isAdmin
+          : false;
+
+    // Instantly hydrate auth context (no extra network delay)
+    applyBackendAuth?.(data || null, isAdminFromResponse);
+
+    setMessage({ type: "success", text });
+
+    // Redirect based on admin status
+    navigate(isAdminFromResponse ? "/admin/dashboard" : "/dashboard");
+
+    // Refresh from backend in background (keeps context in sync)
+    Promise.resolve(getCurrentUser?.()).catch(() => {});
+  };
+
   // Handle form submission (Email/Password Login)
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -51,35 +78,15 @@ export default function LoginPage() {
 
       const result = await response.json();
 
+      if (result.needsVerification) {
+        setPending({ email: formData.email, password: formData.password, intro: result.message });
+        return;
+      }
       if (!response.ok) {
         throw new Error(result.message || "Login failed");
       }
 
-      const { token, isAdmin: adminStatus, data } = result;
-
-      // Persist per "Remember me": localStorage if checked, else sessionStorage
-      setToken(token, rememberMe);
-      const isAdminFromResponse =
-        typeof adminStatus === "boolean"
-          ? adminStatus
-          : typeof data?.isAdmin === "boolean"
-            ? data.isAdmin
-            : false;
-
-      // Instantly hydrate auth context (no extra network delay)
-      applyBackendAuth?.(data || null, isAdminFromResponse);
-
-      setMessage({ type: "success", text: "✅ Login successful!" });
-
-      // Redirect based on admin status
-      if (isAdminFromResponse) {
-        navigate("/admin/dashboard");
-      } else {
-        navigate("/dashboard");
-      }
-
-      // Refresh from backend in background (keeps context in sync)
-      Promise.resolve(getCurrentUser?.()).catch(() => {});
+      finishLogin(result, "✅ Login successful!");
     } catch (error) {
       console.error("Login error:", error);
       setMessage({
@@ -120,31 +127,7 @@ export default function LoginPage() {
         throw new Error(apiResult?.message || "Google login failed");
       }
 
-      const { token, isAdmin: adminStatus, data } = apiResult;
-
-      // Persist per "Remember me": localStorage if checked, else sessionStorage
-      setToken(token, rememberMe);
-      const isAdminFromResponse =
-        typeof adminStatus === "boolean"
-          ? adminStatus
-          : typeof data?.isAdmin === "boolean"
-            ? data.isAdmin
-            : false;
-
-      // Instantly hydrate auth context (no extra network delay)
-      applyBackendAuth?.(data || null, isAdminFromResponse);
-
-      setMessage({ type: "success", text: "✅ Google login successful!" });
-
-      // Redirect based on admin status
-      if (isAdminFromResponse) {
-        navigate("/admin/dashboard");
-      } else {
-        navigate("/dashboard");
-      }
-
-      // Refresh from backend in background (keeps context in sync)
-      Promise.resolve(getCurrentUser?.()).catch(() => {});
+      finishLogin(apiResult, "✅ Google login successful!");
     } catch (error) {
       console.error("Google login error:", error);
       
@@ -189,6 +172,13 @@ export default function LoginPage() {
           <div className="login-card animate-slide-up">
             <h2>User Login</h2>
             <p className="login-subtext">Access your personalized study dashboard</p>
+            {pending ? (
+              <VerifyEmailStep
+                {...pending}
+                buttonClass="login-btn"
+                onVerified={(result) => finishLogin(result, "✅ Email verified!")}
+              />
+            ) : (
             <form onSubmit={handleSubmit} autoComplete="off">
               <div className="input-group">
                 <input
@@ -232,6 +222,7 @@ export default function LoginPage() {
                 </p>
               )}
             </form>
+            )}
 
             <div className="login-divider">or</div>
 

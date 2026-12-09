@@ -6,11 +6,11 @@ const { ObjectId } = require("mongodb");
 const { signToken } = require("./fakeFirebase");
 const { ADMIN_EMAIL, startTestServer } = require("./testServer");
 
-let srv, collections, call;
+let srv, collections, call, signUp;
 
 before(async () => {
   srv = await startTestServer(mock);
-  ({ collections, call } = srv);
+  ({ collections, call, signUp } = srv);
 });
 
 after(() => srv?.stop());
@@ -19,12 +19,6 @@ beforeEach(async () => {
   await collections.users.deleteMany({});
 });
 
-// Signs up with email/password through the real route; returns { id, token }.
-const signUp = async (email, extra = {}) => {
-  const res = await call("POST", "/api/users", { name: "x", email, password: "secret123", ...extra });
-  assert.equal(res.status, 201, JSON.stringify(res.body));
-  return { id: res.body.data._id, token: res.body.token, isAdmin: res.body.isAdmin };
-};
 const login = (email) => call("POST", "/api/auth/login", { email, password: "secret123" });
 const makeAdmin = async (email) => {
   const u = await signUp(email);

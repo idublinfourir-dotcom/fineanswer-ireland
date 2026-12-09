@@ -20,12 +20,9 @@ beforeEach(async () => {
 });
 
 const signUp = async (email, isAdmin = false) => {
-  const res = await srv.call("POST", "/api/users", { name: "x", email, password: "secret123" });
-  assert.equal(res.status, 201, JSON.stringify(res.body));
-  if (isAdmin) {
-    await srv.collections.users.updateOne({ _id: new ObjectId(res.body.data._id) }, { $set: { isAdmin: true } });
-  }
-  return { id: res.body.data._id, token: res.body.token };
+  const u = await srv.signUp(email);
+  if (isAdmin) await srv.collections.users.updateOne({ _id: new ObjectId(u.id) }, { $set: { isAdmin: true } });
+  return u;
 };
 const get = (url, token) =>
   fetch(srv.base + url, { headers: token ? { authorization: `Bearer ${token}` } : {} });

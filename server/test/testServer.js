@@ -101,7 +101,17 @@ async function startTestServer(mock) {
     return sent.at(-1)?.text.match(/\b\d{6}\b/)?.[0];
   };
 
-  return { base, collections: db.collections, call, certCalls, s3Send, axiosGet, mail, lastCode, stop };
+  // Signs up with email/password and enters the emailed code, as a person
+  // would. Returns { id, token, isAdmin }.
+  const signUp = async (email, extra = {}, password = "secret123") => {
+    const res = await call("POST", "/api/users", { name: "x", email, password, ...extra });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    const v = await call("POST", "/api/auth/verify-email", { email, password, otp: lastCode(email) });
+    assert.equal(v.status, 200, JSON.stringify(v.body));
+    return { id: v.body.data._id, token: v.body.token, isAdmin: v.body.isAdmin };
+  };
+
+  return { base, collections: db.collections, call, certCalls, s3Send, axiosGet, mail, lastCode, signUp, stop };
 }
 
 module.exports = { ADMIN_EMAIL, startTestServer };

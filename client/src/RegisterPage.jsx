@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "./config/api";
 import { AuthContext } from "./pages/Provider/ContextProvider";
 import { setToken } from "./utils/tokenStorage";
+import VerifyEmailStep from "./components/VerifyEmailStep";
 import "./RegisterPage.css";
 
 export default function RegisterPage() {
@@ -17,6 +18,8 @@ export default function RegisterPage() {
   });
 
   const [message, setMessage] = useState(null);
+  // Set after sign-up: the account works once the emailed code is entered.
+  const [pending, setPending] = useState(null);
 
   // Update form state on input change
   const handleChange = (e) => {
@@ -43,23 +46,7 @@ export default function RegisterPage() {
         return;
       }
 
-      // Registration successful: store token, refresh auth state, then redirect to dashboard
-      if (result.token) {
-        setToken(result.token, true);
-      }
-
-      // Refresh auth context so ProtectedRoute sees the user and doesn't redirect to login
-      await getCurrentUser();
-
-      const isAdmin = result.isAdmin === true || result.data?.isAdmin === true;
-      setFormData({ name: "", email: "", phone: "", password: "" });
-
-      if (isAdmin) {
-        navigate("/admin/dashboard", { replace: true });
-      } else {
-        navigate("/dashboard", { replace: true });
-      }
-
+      setPending({ email: formData.email, password: formData.password, intro: result.message });
     } catch (error) {
       console.error("Registration error:", error);
       setMessage({
@@ -67,6 +54,15 @@ export default function RegisterPage() {
         text: error.message || "Registration failed. Please try again.",
       });
     }
+  };
+
+  // Code accepted: store the login, refresh auth state, then go to the dashboard.
+  const handleVerified = async (result) => {
+    setToken(result.token, true);
+    // Refresh auth context so ProtectedRoute sees the user and doesn't redirect to login
+    await getCurrentUser();
+    setFormData({ name: "", email: "", phone: "", password: "" });
+    navigate(result.isAdmin === true ? "/admin/dashboard" : "/dashboard", { replace: true });
   };
 
   return (
@@ -78,6 +74,9 @@ export default function RegisterPage() {
             <h2>Create an Account</h2>
             <p className="subtext">Let’s get started with your 30-day free trial.</p>
             
+            {pending ? (
+              <VerifyEmailStep {...pending} buttonClass="register-btn" onVerified={handleVerified} />
+            ) : (
             <form onSubmit={handleSubmit} autoComplete="off">
               <div className="input-group">
                 <input
@@ -135,6 +134,7 @@ export default function RegisterPage() {
                 </p>
               )}
             </form>
+            )}
           </div>
         </div>
 
