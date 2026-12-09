@@ -1,3 +1,4 @@
+const crypto = require("node:crypto");
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
@@ -12,6 +13,10 @@ const {
 const { verifyFirebaseIdToken } = require("../services/firebaseToken");
 
 const router = express.Router();
+
+const OTP_TTL_MS = 10 * 60 * 1000;
+const OTP_RESEND_MS = 60 * 1000;
+const MAX_OTP_ATTEMPTS = 5;
 
 const generateToken = (userId) =>
   jwt.sign({ userId }, JWT_SECRET, { expiresIn: "30d" });
@@ -123,13 +128,23 @@ router.post(
     const user = await collections.users.findOne({ email });
     if (!user) return res.status(200).json(successResponse);
 
-    const otp = String(Math.floor(100000 + Math.random() * 900000));
-    const resetOtpExpiry = new Date(Date.now() + 10 * 60 * 1000);
+    const otp = String(crypto.randomInt(100000, 1000000));
+    const now = Date.now();
+    const resetOtpExpiry = new Date(now + OTP_TTL_MS);
 
-    await collections.users.updateOne(
-      { _id: user._id },
-      { $set: { resetOtp: otp, resetOtpExpiry, updatedAt: new Date() } },
+    // One new code per minute at most: caps guessing (MAX_OTP_ATTEMPTS per
+    // code) and stops the endpoint being used to flood someone's inbox.
+    const issued = await collections.users.updateOne(
+      {
+        _id: user._id,
+        $or: [
+          { resetOtpExpiry: { $exists: false } },
+          { resetOtpExpiry: { $lte: new Date(now + OTP_TTL_MS - OTP_RESEND_MS) } },
+        ],
+      },
+      { $set: { resetOtp: otp, resetOtpExpiry, resetOtpAttempts: 0, updatedAt: new Date() } },
     );
+    if (!issued.modifiedCount) return res.status(200).json(successResponse);
 
     try {
       await sendOTPemail(email, otp);
@@ -167,13 +182,19 @@ router.post(
       });
     }
 
-    const user = await collections.users.findOne({
-      email,
-      resetOtp: otp,
-      resetOtpExpiry: { $gt: new Date() },
-    });
+    // Each guess spends an attempt atomically, so parallel guesses can't go
+    // past the limit. $not/$gte also matches codes issued before this field.
+    const user = await collections.users.findOneAndUpdate(
+      {
+        email,
+        resetOtp: { $exists: true },
+        resetOtpExpiry: { $gt: new Date() },
+        resetOtpAttempts: { $not: { $gte: MAX_OTP_ATTEMPTS } },
+      },
+      { $inc: { resetOtpAttempts: 1 } },
+    );
 
-    if (!user) {
+    if (!user || user.resetOtp !== otp) {
       return res.status(400).json({
         success: false,
         message: "Invalid or expired OTP. Please request a new one.",
@@ -187,7 +208,7 @@ router.post(
       { _id: user._id },
       {
         $set: { password: hashedPassword, updatedAt: new Date() },
-        $unset: { resetOtp: "", resetOtpExpiry: "" },
+        $unset: { resetOtp: "", resetOtpExpiry: "", resetOtpAttempts: "" },
       },
     );
 
