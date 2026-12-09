@@ -5,7 +5,7 @@ let credentials = null;
 if (process.env.GOOGLE_APPLICATION_CREDENTIALS_JSON) {
   try {
     credentials = JSON.parse(process.env.GOOGLE_APPLICATION_CREDENTIALS_JSON);
-  } catch (e) {
+  } catch {
     console.warn("[Google Sheets] Invalid GOOGLE_APPLICATION_CREDENTIALS_JSON");
   }
 }
@@ -13,8 +13,8 @@ if (!credentials) {
   try {
     // Local dev: key file is gitignored; copy from Google Cloud Console or use env var
     credentials = require("../fineanswer-sheets-integration-c29908b1decf.json");
-  } catch (e) {
-    // File missing (e.g. in production) – set GOOGLE_APPLICATION_CREDENTIALS_JSON
+  } catch {
+    // File missing (e.g. in production): set GOOGLE_APPLICATION_CREDENTIALS_JSON
   }
 }
 
