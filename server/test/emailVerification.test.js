@@ -261,6 +261,27 @@ test("the live admin's record shape keeps working: Google sign-in, admin pages, 
   assert.equal((await call("PUT", `/api/users/${student.id}/role`, { isAdmin: true }, boss.body.token)).status, 200);
 });
 
+test("the live admin as it is now (Google, a reset password, never verified) gets back in with Google", async () => {
+  const { insertedId } = await users.insertOne({
+    email: "boss@example.com", authProvider: "google", googleId: "uid-boss", isAdmin: true,
+    password: await bcrypt.hash("reset-today1", 4), tokenVersion: 2,
+  });
+  const oldLogin = require("../middleware/auth").signToken({ _id: insertedId, tokenVersion: 2 });
+
+  // The password alone no longer signs in: it asks for a code first.
+  assert.equal((await login("reset-today1", "boss@example.com")).status, 403);
+
+  const boss = await googleLogin("boss@example.com", "uid-boss");
+  assert.equal(boss.status, 200);
+  assert.equal(boss.body.isAdmin, true);
+  assert.equal((await call("GET", "/api/users", undefined, boss.body.token)).status, 200);
+  const stored = await users.findOne({ _id: insertedId });
+  assert.equal(stored.isAdmin, true);
+  assert.equal(stored.emailVerified, true);
+  assert.equal(stored.password, undefined, "the unverified password is removed");
+  assert.equal((await me(oldLogin)).status, 401, "logins from before are ended");
+});
+
 test("only verified accounts can be made admin", async () => {
   await insertAdmin();
   const boss = (await googleLogin("boss@example.com", "uid-boss")).body.token;
