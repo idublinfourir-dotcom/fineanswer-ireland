@@ -32,11 +32,12 @@ async function verifyFirebaseIdToken(idToken) {
     issuer: `https://securetoken.google.com/${projectId}`,
   });
 
-  const now = Math.floor(Date.now() / 1000);
+  // Tokens are minted on Google's clock; allow a little drift from ours.
+  const latest = Math.floor(Date.now() / 1000) + 60;
   if (typeof claims.sub !== "string" || !claims.sub) {
     throw new jwt.JsonWebTokenError("missing subject");
   }
-  if (!(claims.iat <= now) || !(claims.auth_time <= now)) {
+  if (!(claims.iat <= latest) || !(claims.auth_time <= latest)) {
     throw new jwt.JsonWebTokenError("issued in the future");
   }
   return claims;

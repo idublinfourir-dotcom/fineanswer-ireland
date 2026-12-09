@@ -50,6 +50,15 @@ test("rejects tokens that are not genuine or not for this project", async (t) =>
   }
 });
 
+test("allows up to 60s of clock drift on iat and auth_time", async (t) => {
+  stubFetch(t);
+  const verify = loadVerifier();
+  const now = Math.floor(Date.now() / 1000);
+  await verify(signToken({ iat: now + 5, auth_time: now + 5 }));
+  await rejectsAsInvalid(verify(signToken({ iat: now + 120 })));
+  await rejectsAsInvalid(verify(signToken({ auth_time: now + 120 })));
+});
+
 test("fails closed as a server error when FIREBASE_PROJECT_ID is missing", async (t) => {
   stubFetch(t);
   delete process.env.FIREBASE_PROJECT_ID;
