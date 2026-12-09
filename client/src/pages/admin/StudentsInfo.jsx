@@ -337,9 +337,10 @@ export default function StudentsInfo() {
         setAdmins((list) => list.filter((u) => u._id !== user._id));
         setStudents((list) => [...list, updated]);
       }
-      setSelectedStudent(null);
     } catch (err) {
       setRoleError(err.message);
+    } finally {
+      setSelectedStudent(null); // close the modal so the result or error is visible
     }
   };
 

@@ -91,7 +91,7 @@ FineAnswer-Ireland/
 - Email/password registration with bcrypt hashing
 - Google OAuth via Firebase
 - JWT tokens (30-day expiration) stored on the client
-- Admin access gated by `ADMIN_EMAIL` environment variable
+- Two roles, admin and student, stored per user (`isAdmin`). New accounts are students; an admin changes roles from the Students page (`PUT /api/users/:id/role`). Admins cannot change their own role.
 - OTP-based password reset via email (Nodemailer)
 
 ---
@@ -143,7 +143,7 @@ Create `server/.env`:
 ```env
 MONGODB_URI=mongodb+srv://<user>:<pass>@<cluster>/FineAnswerIreland
 JWT_SECRET=your_jwt_secret
-ADMIN_EMAIL=admin@example.com
+FIREBASE_PROJECT_ID=your_firebase_project_id
 FRONTEND_URL=http://localhost:5173
 BACKEND_URL=http://localhost:5000
 GOOGLE_SPREADSHEET_ID=your_google_sheet_id
