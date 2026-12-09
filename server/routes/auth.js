@@ -60,9 +60,9 @@ const sendOTPemail = async (email, otp) => {
 router.post(
   "/login",
   asyncHandler(async (req, res) => {
-    const { email, password } = req.body;
+    const { email, password } = req.body ?? {};
 
-    if (!email || !password) {
+    if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
       return res
         .status(400)
         .json({ success: false, message: "Please provide email and password" });
@@ -106,8 +106,8 @@ router.post(
 router.post(
   "/forgot-password",
   asyncHandler(async (req, res) => {
-    const { email } = req.body;
-    if (!email) {
+    const { email } = req.body ?? {};
+    if (typeof email !== "string" || !email) {
       return res
         .status(400)
         .json({ success: false, message: "Email is required" });
@@ -149,9 +149,11 @@ router.post(
 router.post(
   "/reset-password",
   asyncHandler(async (req, res) => {
-    const { email, otp, newPassword } = req.body;
+    const { email, otp, newPassword } = req.body ?? {};
 
-    if (!email || !otp || !newPassword) {
+    if (
+      [email, otp, newPassword].some((v) => typeof v !== "string" || !v)
+    ) {
       return res.status(400).json({
         success: false,
         message: "Email, OTP, and new password are required",

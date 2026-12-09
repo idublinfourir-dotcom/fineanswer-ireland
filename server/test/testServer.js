@@ -66,7 +66,7 @@ async function startTestServer(mock) {
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    return { status: res.status, body: await res.json() };
+    return { status: res.status, body: await res.json().catch(() => null) };
   };
 
   const stop = async () => {
