@@ -1,9 +1,7 @@
 const express = require("express");
 const Stripe = require("stripe");
-const { ObjectId } = require("mongodb");
-const jwt = require("jsonwebtoken");
 const { collections } = require("../config/db");
-const { asyncHandler, JWT_SECRET } = require("../middleware/auth");
+const { asyncHandler, userFromToken } = require("../middleware/auth");
 
 const router = express.Router();
 
@@ -20,11 +18,7 @@ const FRONTEND_URL = process.env.VERCEL
 const getUserIdFromToken = async (authHeader) => {
   if (!authHeader?.startsWith("Bearer ") || !collections.users) return null;
   try {
-    const token = authHeader.split(" ")[1];
-    const decoded = jwt.verify(token, JWT_SECRET);
-    const user = await collections.users.findOne({
-      _id: new ObjectId(decoded.userId),
-    });
+    const user = await userFromToken(authHeader.split(" ")[1]);
     return user ? user._id.toString() : null;
   } catch {
     return null;

@@ -8,7 +8,7 @@ const { collections } = require("../config/db");
 const {
   asyncHandler,
   authenticateToken,
-  JWT_SECRET,
+  signToken,
 } = require("../middleware/auth");
 const { verifyFirebaseIdToken } = require("../services/firebaseToken");
 
@@ -17,9 +17,6 @@ const router = express.Router();
 const OTP_TTL_MS = 10 * 60 * 1000;
 const OTP_RESEND_MS = 60 * 1000;
 const MAX_OTP_ATTEMPTS = 5;
-
-const generateToken = (userId) =>
-  jwt.sign({ userId }, JWT_SECRET, { expiresIn: "30d" });
 
 // Helper: send OTP email
 const sendOTPemail = async (email, otp) => {
@@ -94,7 +91,7 @@ router.post(
         .json({ success: false, message: "Invalid email or password" });
     }
 
-    const token = generateToken(user._id.toString());
+    const token = signToken(user);
     const { password: _, ...userWithoutPassword } = user;
 
     res.status(200).json({
@@ -209,6 +206,7 @@ router.post(
       {
         $set: { password: hashedPassword, updatedAt: new Date() },
         $unset: { resetOtp: "", resetOtpExpiry: "", resetOtpAttempts: "" },
+        $inc: { tokenVersion: 1 }, // ends every existing login
       },
     );
 
@@ -319,7 +317,7 @@ router.post(
       }
     }
 
-    const token = generateToken(user._id.toString());
+    const token = signToken(user);
     const { password: _, ...userWithoutPassword } = user;
 
     res.status(200).json({

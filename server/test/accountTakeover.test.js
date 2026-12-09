@@ -4,17 +4,13 @@
 const { test, before, after, beforeEach, mock } = require("node:test");
 const assert = require("node:assert/strict");
 const bcrypt = require("bcryptjs");
-const nodemailer = require("nodemailer");
 const { startTestServer } = require("./testServer");
 
-let srv, collections, call;
-const sendMail = mock.fn(async () => ({}));
+let srv, collections, call, sendMail;
 
 before(async () => {
-  Object.assign(process.env, { SMTP_USER: "test@example.com", SMTP_PASS: "test" });
-  mock.method(nodemailer, "createTransport", () => ({ sendMail }));
   srv = await startTestServer(mock);
-  ({ collections, call } = srv);
+  ({ collections, call, mail: sendMail } = srv);
 });
 
 after(() => srv?.stop());

@@ -1,6 +1,6 @@
 // Starts a throwaway local mongod and the real auth/users/upload/documents
-// routes on a random port. Firebase certs, S3 and the document proxy's fetches
-// are faked; any other outside request fails the test.
+// routes on a random port. Firebase certs, S3, the document proxy's fetches and
+// the mailer are faked; any other outside request fails the test.
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
 const fs = require("node:fs");
@@ -40,7 +40,12 @@ async function startTestServer(mock) {
     AWS_ACCESS_KEY_ID: "AKIDTESTONLY",
     AWS_SECRET_ACCESS_KEY: "test-only",
     AWS_BUCKET_NAME: "test-bucket",
+    SMTP_USER: "test@example.com",
+    SMTP_PASS: "test",
   });
+  // Mail is captured, never sent: mail.mock.calls[i].arguments[0] is the message.
+  const mail = mock.fn(async () => ({}));
+  mock.method(require("nodemailer"), "createTransport", () => ({ sendMail: mail }));
   // Guard: never run these tests against a real database.
   assert.match(process.env.MONGODB_URI, /^mongodb:\/\/127\.0\.0\.1:\d+$/);
 
@@ -90,7 +95,13 @@ async function startTestServer(mock) {
     fs.rmSync(dbDir, { recursive: true, force: true });
   };
 
-  return { base, collections: db.collections, call, certCalls, s3Send, axiosGet, stop };
+  // The 6-digit code in the last email sent to this address.
+  const lastCode = (to) => {
+    const sent = mail.mock.calls.map((c) => c.arguments[0]).filter((m) => m.to === to);
+    return sent.at(-1)?.text.match(/\b\d{6}\b/)?.[0];
+  };
+
+  return { base, collections: db.collections, call, certCalls, s3Send, axiosGet, mail, lastCode, stop };
 }
 
 module.exports = { ADMIN_EMAIL, startTestServer };
