@@ -9,6 +9,7 @@ const {
   authenticateToken,
   JWT_SECRET,
 } = require("../middleware/auth");
+const { verifyFirebaseIdToken } = require("../services/firebaseToken");
 
 const router = express.Router();
 
@@ -220,16 +221,52 @@ router.post(
       });
     }
 
-    const { email, googleId, name, picture } = req.body;
-
-    if (!email || !googleId) {
+    // Identity comes only from a verified Firebase ID token, never from the body.
+    const { idToken } = req.body ?? {};
+    if (typeof idToken !== "string" || !idToken) {
       return res.status(400).json({
         success: false,
-        message: "Email and googleId are required",
+        message: "idToken is required",
       });
     }
 
+    let claims;
+    try {
+      claims = await verifyFirebaseIdToken(idToken);
+    } catch (err) {
+      if (!(err instanceof jwt.JsonWebTokenError)) throw err;
+      return res.status(401).json({
+        success: false,
+        message: "Invalid or expired Google sign-in. Please try again.",
+      });
+    }
+
+    // Firebase also issues tokens for email/password accounts with unverified
+    // emails, so only trust the email when Google itself vouched for it.
+    if (
+      claims.firebase?.sign_in_provider !== "google.com" ||
+      claims.email_verified !== true ||
+      typeof claims.email !== "string"
+    ) {
+      return res.status(401).json({
+        success: false,
+        message: "Google sign-in with a verified email is required.",
+      });
+    }
+
+    const { email, name, picture } = claims;
+    const googleId = claims.sub;
+
     let user = await collections.users.findOne({ googleId });
+
+    // A record linking this Google account to another email can only come from
+    // the old unverified endpoint; refuse it rather than grant that email's rights.
+    if (user && user.email?.toLowerCase() !== email.toLowerCase()) {
+      return res.status(403).json({
+        success: false,
+        message: "This Google account is linked to a different email. Please contact support.",
+      });
+    }
 
     if (user && picture) {
       await collections.users.updateOne(

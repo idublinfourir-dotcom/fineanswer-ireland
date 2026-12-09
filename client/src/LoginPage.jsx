@@ -97,16 +97,12 @@ export default function LoginPage() {
       // Step 1: Authenticate with Google via Firebase
       const result = await googleSignIn();
 
-      // Step 2: Send to backend /api/auth/google endpoint
+      // Step 2: Send the Firebase ID token; the backend verifies it and reads
+      // email, name and picture from it
       const response = await fetch(`${API_BASE_URL}/auth/google`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: result.user.email,
-          googleId: result.user.uid,
-          name: result.user.displayName || result.user.email.split("@")[0],
-          picture: result.user.photoURL,
-        }),
+        body: JSON.stringify({ idToken: await result.user.getIdToken() }),
       });
 
       // Defensive: only parse JSON when server returns JSON.

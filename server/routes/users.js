@@ -26,9 +26,7 @@ router.post(
       phone,
       password,
       authProvider = "email",
-      googleId,
-      picture,
-    } = req.body;
+    } = req.body ?? {};
 
     if (!name || !email) {
       return res.status(400).json({
@@ -37,36 +35,26 @@ router.post(
       });
     }
 
-    if (authProvider !== "google" && authProvider !== "email") {
+    // Google accounts are created by POST /api/auth/google, which verifies the
+    // Google sign-in. Accepting them here would skip that check.
+    if (authProvider !== "email") {
       return res.status(400).json({
         success: false,
-        message: "authProvider must be either 'email' or 'google'",
+        message: "authProvider must be 'email'. Use Google sign-in for Google accounts.",
       });
     }
 
-    if (authProvider === "email") {
-      if (!password) {
-        return res.status(400).json({
-          success: false,
-          message: "Password is required for email authentication",
-        });
-      }
-      if (password.length < 6) {
-        return res.status(400).json({
-          success: false,
-          message: "Password must be at least 6 characters long",
-        });
-      }
+    if (!password) {
+      return res.status(400).json({
+        success: false,
+        message: "Password is required for email authentication",
+      });
     }
-
-    if (authProvider === "google" && googleId) {
-      const existingGoogleUser = await collections.users.findOne({ googleId });
-      if (existingGoogleUser) {
-        return res.status(400).json({
-          success: false,
-          message: "User with this Google account already exists",
-        });
-      }
+    if (password.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must be at least 6 characters long",
+      });
     }
 
     const existingUser = await collections.users.findOne({ email });
@@ -88,15 +76,9 @@ router.post(
       updatedAt: new Date(),
     };
 
-    if (authProvider === "google") {
-      if (phone) newUser.phone = phone;
-      if (googleId) newUser.googleId = googleId;
-      if (picture) newUser.picture = picture;
-    } else {
-      if (phone) newUser.phone = phone;
-      const salt = await bcrypt.genSalt(10);
-      newUser.password = await bcrypt.hash(password, salt);
-    }
+    if (phone) newUser.phone = phone;
+    const salt = await bcrypt.genSalt(10);
+    newUser.password = await bcrypt.hash(password, salt);
 
     const result = await collections.users.insertOne(newUser);
     const user = await collections.users.findOne({ _id: result.insertedId });
