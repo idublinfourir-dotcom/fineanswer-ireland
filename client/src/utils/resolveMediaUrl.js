@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "../config/api";
+import { getToken } from "./tokenStorage";
 
 /**
  * Turn stored file URLs into URLs the browser can load.
@@ -24,4 +25,19 @@ export function resolveMediaUrl(url) {
   } catch {
     return u;
   }
+}
+
+/**
+ * Fetch a stored document (PDF) as the signed-in user. Our own files are
+ * re-pointed at the current API host, since the server checks who may read
+ * them; legacy Cloudinary links go through the document proxy.
+ */
+export function fetchDocument(url) {
+  const resolved = resolveMediaUrl(url);
+  let target = `${API_BASE_URL}/documents/proxy?url=${encodeURIComponent(url)}`;
+  if (resolved.includes("/upload/serve?key=")) {
+    const key = new URL(resolved, window.location.href).searchParams.get("key");
+    target = `${API_BASE_URL}/upload/serve?key=${encodeURIComponent(key)}`;
+  }
+  return fetch(target, { headers: { Authorization: `Bearer ${getToken()}` } });
 }

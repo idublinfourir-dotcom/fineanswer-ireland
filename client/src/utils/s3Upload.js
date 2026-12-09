@@ -8,6 +8,7 @@
  */
 
 import { API_BASE_URL } from "../config/api";
+import { getToken } from "./tokenStorage";
 
 // ── Internal helpers ──────────────────────────────────────────────────────────
 // (API_BASE_URL includes /api — e.g. http://localhost:5000/api)
@@ -20,7 +21,9 @@ const getPresignedUrl = async (file, folder) => {
     fileSize:    String(file.size),
   });
 
-  const res  = await fetch(`${API_BASE_URL}/upload/presigned-url?${params}`);
+  const res  = await fetch(`${API_BASE_URL}/upload/presigned-url?${params}`, {
+    headers: { Authorization: `Bearer ${getToken()}` },
+  });
   const data = await res.json();
 
   if (!res.ok || !data.success) {

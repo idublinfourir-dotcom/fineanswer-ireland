@@ -9,6 +9,7 @@ import {
   FaEye,
 } from "react-icons/fa";
 import { API_BASE_URL } from "../config/api";
+import { fetchDocument } from "../utils/resolveMediaUrl";
 import { getToken } from "../utils/tokenStorage";
 import { uploadDocumentToS3 } from "../utils/s3Upload";
 import "../css/documentChecklist.css";
@@ -66,16 +67,15 @@ export default function DocumentChecklist() {
   const [documents, setDocuments] = useState({});
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState({});
-  const [loadingPdf, setLoadingPdf] = useState(null);
-  const [error, setError] = useState(null);
+  const [, setLoadingPdf] = useState(null);
+  const [, setError] = useState(null);
 
   const openPdf = async (url, action, key) => {
     if (!url) return;
-    const proxyUrl = `${API_BASE_URL}/documents/proxy?url=${encodeURIComponent(url)}&download=${action === "download" ? "1" : "0"}`;
     setLoadingPdf(key);
     try {
-      const res = await fetch(proxyUrl);
-      if (!res.ok) throw new Error("Proxy failed");
+      const res = await fetchDocument(url);
+      if (!res.ok) throw new Error(`Opening document failed: ${res.status}`);
       const blob = await res.blob();
       const blobUrl = URL.createObjectURL(blob);
       if (action === "download") {
@@ -87,18 +87,8 @@ export default function DocumentChecklist() {
         window.open(blobUrl, "_blank", "noopener,noreferrer");
       }
       setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
-    } catch (_err) {
-      // Fallback: open S3 URL directly
-      if (action === "download") {
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "document.pdf";
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-        a.click();
-      } else {
-        window.open(url, "_blank", "noopener,noreferrer");
-      }
+    } catch {
+      alert("Couldn't open this document. Please try again.");
     } finally {
       setLoadingPdf(null);
     }
@@ -121,7 +111,7 @@ export default function DocumentChecklist() {
         setDocuments(data.data);
       }
       setError(null);
-    } catch (_err) {
+    } catch {
       setError("Failed to load documents");
     } finally {
       setLoading(false);

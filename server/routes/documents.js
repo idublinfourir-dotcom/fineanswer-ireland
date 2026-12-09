@@ -9,19 +9,28 @@ const router = express.Router();
 const S3_BUCKET = process.env.AWS_BUCKET_NAME || process.env.AWS_S3_BUCKET || "";
 const AWS_REGION = process.env.AWS_REGION || "";
 
-// Accept S3 bucket URLs (and legacy Cloudinary URLs for any existing stored documents)
+// Accept our own S3 bucket and legacy Cloudinary URLs only. Hosts are matched
+// exactly so the server can't be made to fetch anything else.
+const ALLOWED_HOSTS = new Set(
+  [
+    S3_BUCKET && `${S3_BUCKET}.s3.amazonaws.com`,
+    S3_BUCKET && AWS_REGION && `${S3_BUCKET}.s3.${AWS_REGION}.amazonaws.com`,
+    "res.cloudinary.com",
+  ].filter(Boolean),
+);
 const isAllowedDocumentUrl = (url) => {
-  if (S3_BUCKET && url.startsWith(`https://${S3_BUCKET}.s3.`)) return true;
-  if (AWS_REGION && url.includes(`.s3.${AWS_REGION}.amazonaws.com/`)) return true;
-  if (url.includes(".s3.amazonaws.com/") || (url.includes(".s3.") && url.includes(".amazonaws.com/"))) return true;
-  // Keep Cloudinary support for any documents already stored there
-  if (url.startsWith("https://res.cloudinary.com/")) return true;
-  return false;
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && !u.username && !u.password && !u.port && ALLOWED_HOSTS.has(u.hostname);
+  } catch {
+    return false;
+  }
 };
 
-// GET /api/documents/proxy - Proxy PDFs from S3 (must be before /api/documents)
+// GET /api/documents/proxy - Proxy legacy PDF links (must be before /api/documents)
 router.get(
   "/proxy",
+  authenticateToken,
   asyncHandler(async (req, res) => {
     const { url, download } = req.query;
     if (!url || typeof url !== "string") {
@@ -35,7 +44,7 @@ router.get(
     try {
       const axiosRes = await axios.get(url, {
         responseType: "arraybuffer",
-        maxRedirects: 5,
+        maxRedirects: 0,
         headers: {
           "User-Agent":
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",

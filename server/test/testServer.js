@@ -1,5 +1,6 @@
-// Starts a throwaway local mongod and the real auth/users routes on a random
-// port. Firebase certs are faked; any other outside request fails the test.
+// Starts a throwaway local mongod and the real auth/users/upload/documents
+// routes on a random port. Firebase certs, S3 and the document proxy's fetches
+// are faked; any other outside request fails the test.
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
 const fs = require("node:fs");
@@ -35,6 +36,10 @@ async function startTestServer(mock) {
     JWT_SECRET: "test-secret",
     ADMIN_EMAIL,
     FIREBASE_PROJECT_ID: PROJECT_ID,
+    AWS_REGION: "eu-west-1",
+    AWS_ACCESS_KEY_ID: "AKIDTESTONLY",
+    AWS_SECRET_ACCESS_KEY: "test-only",
+    AWS_BUCKET_NAME: "test-bucket",
   });
   // Guard: never run these tests against a real database.
   assert.match(process.env.MONGODB_URI, /^mongodb:\/\/127\.0\.0\.1:\d+$/);
@@ -50,12 +55,18 @@ async function startTestServer(mock) {
   app.use(express.json());
   app.use("/api/auth", require("../routes/auth"));
   app.use("/api/users", require("../routes/users"));
+  app.use("/api/upload", require("../routes/upload"));
+  app.use("/api/documents", require("../routes/documents"));
   app.use((err, _req, res, _next) => res.status(500).json({ success: false, message: "Server error" }));
   const server = await new Promise((r) => {
     const s = app.listen(0, "127.0.0.1", () => r(s));
   });
   const base = `http://127.0.0.1:${server.address().port}`;
   const certCalls = stubFetch({ mock }, { allowedOrigin: base });
+  // S3 and axios don't use fetch, so block them too; tests swap in replies.
+  const offline = async () => { throw new Error("outside request in a test"); };
+  const s3Send = mock.method(require("../config/s3").s3Client, "send", offline);
+  const axiosGet = mock.method(require("axios"), "get", offline);
 
   const call = async (method, url, body, token) => {
     const res = await fetch(base + url, {
@@ -79,7 +90,7 @@ async function startTestServer(mock) {
     fs.rmSync(dbDir, { recursive: true, force: true });
   };
 
-  return { collections: db.collections, call, certCalls, stop };
+  return { base, collections: db.collections, call, certCalls, s3Send, axiosGet, stop };
 }
 
 module.exports = { ADMIN_EMAIL, startTestServer };
